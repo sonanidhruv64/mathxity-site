@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Mathxity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#ffffff; --sidebar:#f9f9f9; --sidebar-hover:#ececec; --sidebar-active:#e7e7e7;
+    --text:#0d0d0d; --text-2:#5d5d5d; --text-3:#8a8a8a;
+    --border:#e5e5e5; --bubble:#f4f4f4; --composer:#ffffff; --composer-border:#d9d9d9;
+    --btn:#0d0d0d; --btn-text:#ffffff; --btn-off:#d7d7d7;
+    --accent:#4f46e5; --accent-soft:#eef2ff; --accent-border:#c7d2fe;
+    --card:#ffffff; --card-hover:#f9f9f9; --shadow:0 8px 30px rgba(0,0,0,.12);
+    --code-bg:#f6f6f6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#212121; --sidebar:#171717; --sidebar-hover:#212121; --sidebar-active:#2f2f2f;
+      --text:#ececec; --text-2:#b4b4b4; --text-3:#8a8a8a;
+      --border:#2f2f2f; --bubble:#2f2f2f; --composer:#2f2f2f; --composer-border:#424242;
+      --btn:#ececec; --btn-text:#0d0d0d; --btn-off:#4a4a4a;
+      --accent:#a5b4fc; --accent-soft:#26264a; --accent-border:#4338ca;
+      --card:#2a2a2a; --card-hover:#303030; --shadow:0 8px 30px rgba(0,0,0,.5);
+      --code-bg:#2a2a2a;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.55; overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+  button:focus-visible, textarea:focus-visible, input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .app{display:flex;height:100dvh}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:264px;flex:0 0 264px;background:var(--sidebar);display:flex;flex-direction:column;
+    padding:12px 10px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transition:transform .25s ease;z-index:40;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:6px 10px 14px;font-weight:700;font-size:19px;letter-spacing:-.01em}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;background:var(--btn);color:var(--btn-text);
+    display:grid;place-items:center;font-size:18px;font-weight:600;flex:0 0 auto;
+  }
+  .brand small{display:block;font-size:11.5px;font-weight:500;color:var(--text-3);letter-spacing:.02em}
+  .side-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;
+    border-radius:10px;font-size:14.5px;font-weight:500;
+  }
+  .side-btn:hover{background:var(--sidebar-hover)}
+  .side-btn svg{flex:0 0 auto}
+  .search-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;color:var(--text-2)}
+  .search-row:hover{background:var(--sidebar-hover)}
+  .search-row input{
+    border:0;background:transparent;color:var(--text);font:inherit;font-size:14.5px;width:100%;min-height:28px;padding:0;
+  }
+  .search-row input:focus{outline:none}
+  .search-row input::placeholder{color:var(--text-2)}
+  .history{flex:1;overflow-y:auto;margin-top:10px;padding-bottom:8px}
+  .history h2{font-size:12px;font-weight:600;color:var(--text-3);margin:12px 10px 6px;letter-spacing:.03em}
+  .chat-item{
+    display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:14.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .chat-item:hover{background:var(--sidebar-hover)}
+  .chat-item.active{background:var(--sidebar-active)}
+  .history-empty{padding:4px 10px;font-size:13.5px;color:var(--text-3);line-height:1.5}
+  .side-foot{border-top:1px solid var(--border);padding-top:10px}
+  .topics{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 12px}
+  .topic{
+    font-size:12.5px;font-weight:500;color:var(--text-2);border:1px solid var(--border);
+    border-radius:999px;padding:5px 11px;min-height:32px;background:transparent;
+  }
+  .topic:hover{background:var(--sidebar-hover);color:var(--text)}
+  .account{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;width:100%;text-align:left}
+  .account:hover{background:var(--sidebar-hover)}
+  .avatar{
+    width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;font-weight:600;font-size:15px;
+  }
+  .account b{display:block;font-size:14px;line-height:1.25}
+  .account span{display:block;font-size:12px;color:var(--text-3)}
+  .account .avatar{display:grid;place-items:center;font-size:15px;color:#fff}
+  .overlay{display:none}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .topbar{
+    display:flex;align-items:center;gap:6px;padding:10px 16px;min-height:56px;
+  }
+  .icon-btn{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);flex:0 0 auto;
+  }
+  .icon-btn:hover{background:var(--bubble);color:var(--text)}
+  .model-btn{
+    display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;
+    font-size:16.5px;font-weight:600;letter-spacing:-.01em;
+  }
+  .model-btn:hover{background:var(--bubble)}
+  .model-btn .mode{font-weight:500;color:var(--text-3);font-size:14.5px}
+  .model-menu{
+    position:absolute;top:56px;left:16px;width:320px;max-width:calc(100vw - 32px);z-index:50;
+    background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:6px;
+  }
+  .model-menu[hidden]{display:none}
+  .model-opt{display:flex;gap:10px;width:100%;text-align:left;padding:10px;border-radius:12px;align-items:flex-start}
+  .model-opt:hover{background:var(--card-hover)}
+  .model-opt b{display:block;font-size:14.5px}
+  .model-opt span{display:block;font-size:13px;color:var(--text-2);line-height:1.4}
+  .model-opt .check{margin-left:auto;color:var(--accent);font-weight:700;visibility:hidden}
+  .model-opt[aria-checked="true"] .check{visibility:visible}
+  .topbar-spacer{flex:1}
+  .domain-pill{
+    font-size:13px;color:var(--text-2);border:1px solid var(--border);border-radius:999px;padding:6px 13px;font-weight:500;
+  }
+
+  .scroll{flex:1;overflow-y:auto;scroll-behavior:smooth}
+  .column{max-width:768px;margin:0 auto;padding:0 20px}
+
+  /* Empty state */
+  .empty{padding:9vh 0 30px;text-align:center}
+  .empty h1{font-size:clamp(27px,4.5vw,36px);font-weight:600;letter-spacing:-.02em;margin:0 0 10px}
+  .empty p{color:var(--text-2);margin:0 auto 34px;max-width:520px;font-size:15.5px}
+  .suggest-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+  .suggest{
+    border:1px solid var(--border);border-radius:16px;padding:15px 16px;background:var(--card);
+    display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+  }
+  .suggest:hover{background:var(--card-hover)}
+  .suggest .glyph{
+    width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-size:17px;font-weight:600;flex:0 0 auto;
+    font-family:"JetBrains Mono",monospace;
+  }
+  .suggest b{display:block;font-size:14.5px;font-weight:600;font-family:"Outfit",-apple-system,sans-serif;color:var(--text)}
+  .suggest span{display:block;font-size:13.5px;color:var(--text-2);font-family:"JetBrains Mono",monospace;margin-top:2px;word-break:break-word}
+  .empty-note{margin-top:26px;font-size:13px;color:var(--text-3)}
+
+  /* Messages */
+  .messages{padding:18px 0 26px;display:flex;flex-direction:column;gap:26px}
+  .msg-user{display:flex;justify-content:flex-end}
+  .msg-user .bubble{
+    background:var(--bubble);border-radius:22px;padding:10px 18px;max-width:78%;
+    white-space:pre-wrap;word-break:break-word;font-size:16px;
+  }
+  .msg-bot{display:flex;gap:14px}
+  .bot-mark{
+    width:30px;height:30px;border-radius:50%;border:1px solid var(--border);flex:0 0 auto;margin-top:2px;
+    display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--card);
+  }
+  .bot-body{min-width:0;flex:1;padding-top:3px}
+  .bot-body p{margin:0 0 12px}
+  .steps{margin:0 0 14px;padding:0;list-style:none;counter-reset:step}
+  .steps li{
+    counter-increment:step;position:relative;padding:0 0 10px 38px;
+  }
+  .steps li::before{
+    content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:700;
+    display:grid;place-items:center;
+  }
+  .steps li:last-child{padding-bottom:2px}
+  .math{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.94em;background:var(--code-bg);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .answer-box{
+    background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:14px;
+    padding:13px 17px;margin:4px 0 6px;
+  }
+  .answer-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+  .answer-box .value{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:17px;font-weight:600;word-break:break-word}
+  .plot-wrap{margin:6px 0 10px;border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--card)}
+  .plot-wrap canvas{width:100%;height:auto;display:block}
+  .msg-actions{display:flex;gap:2px;margin-top:8px}
+  .msg-actions button{
+    display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-3);
+    padding:6px 10px;border-radius:8px;min-height:34px;
+  }
+  .msg-actions button:hover{background:var(--bubble);color:var(--text)}
+  .typing{display:flex;gap:5px;padding:10px 0 4px}
+  .typing i{width:8px;height:8px;border-radius:50%;background:var(--text-3);animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  @media (prefers-reduced-motion: reduce){
+    .typing i{animation:none;opacity:.6}
+    .scroll{scroll-behavior:auto}
+    .sidebar{transition:none}
+  }
+
+  /* Composer */
+  .composer-zone{padding:6px 20px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .composer-inner{max-width:768px;margin:0 auto;position:relative}
+  .composer{
+    background:var(--composer);border:1px solid var(--composer-border);border-radius:26px;
+    box-shadow:0 2px 14px rgba(0,0,0,.05);padding:8px 8px 8px 14px;
+    display:flex;align-items:flex-end;gap:6px;
+  }
+  .composer:focus-within{border-color:var(--text-3)}
+  .composer textarea{
+    flex:1;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;
+    resize:none;max-height:180px;padding:8px 2px;line-height:1.45;min-width:0;
+  }
+  .composer textarea:focus{outline:none}
+  .composer textarea::placeholder{color:var(--text-3)}
+  .round-btn{
+    width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:var(--text-2);
+  }
+  .round-btn:hover{background:var(--bubble);color:var(--text)}
+  .send-btn{background:var(--btn);color:var(--btn-text)}
+  .send-btn:hover{background:var(--btn);color:var(--btn-text);opacity:.88}
+  .send-btn:disabled{background:var(--btn-off);color:var(--bg);cursor:default;opacity:1}
+  .disclaimer{text-align:center;font-size:12.5px;color:var(--text-3);padding:9px 8px 2px}
+  .symbol-pad{
+    position:absolute;bottom:calc(100% + 10px);left:0;z-index:50;width:340px;max-width:calc(100vw - 40px);
+    background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px;
+  }
+  .symbol-pad[hidden]{display:none}
+  .symbol-pad h3{margin:0 0 9px;font-size:13px;font-weight:600;color:var(--text-2)}
+  .symbol-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .symbol-grid button{
+    border:1px solid var(--border);border-radius:10px;padding:8px 2px;font-family:"JetBrains Mono",monospace;
+    font-size:14px;min-height:40px;background:var(--card);
+  }
+  .symbol-grid button:hover{background:var(--card-hover)}
+  .symbol-grid button.wide{grid-column:span 3;font-family:"Outfit",sans-serif;font-size:13px;font-weight:500}
+  .toast{
+    position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(8px);z-index:80;
+    background:var(--btn);color:var(--btn-text);font-size:14px;font-weight:500;
+    padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    max-width:calc(100vw - 40px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .hamburger{display:none}
+  @media (max-width:820px){
+    .sidebar{
+      position:fixed;top:0;bottom:0;left:0;box-shadow:var(--shadow);display:none;
+    }
+    .sidebar.open{display:flex;animation:slide-in .22s ease}
+    @keyframes slide-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+    .overlay{
+      display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39;
+      opacity:0;pointer-events:none;transition:opacity .25s;
+    }
+    .overlay.show{opacity:1;pointer-events:auto}
+    .hamburger{display:grid}
+    .domain-pill{display:none}
+    .suggest-grid{grid-template-columns:1fr}
+    .empty{padding-top:5vh}
+    .msg-user .bubble{max-width:88%}
+    .column{padding:0 16px}
+    .composer-zone{padding-left:12px;padding-right:12px}
+    .model-btn .mode{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Chats">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">∑</div>
+      <div>Mathxity<small>mathxity.com</small></div>
+    </div>
+    <button class="side-btn" id="newChatBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      New chat
+    </button>
+    <div class="search-row">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="search" placeholder="Search chats" aria-label="Search chats">
+    </div>
+    <div class="history" id="history"></div>
+    <div class="side-foot">
+      <div class="topics" id="topics" aria-label="Try a topic"></div>
+      <button class="account" type="button" id="accountBtn">
+        <span class="avatar" aria-hidden="true">M</span>
+        <span><b>Mathxity Free</b><span>Step-by-step maths help</span></span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn hamburger" id="menuBtn" type="button" aria-label="Open sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <button class="model-btn" id="modelBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+        Mathxity <span class="mode" id="modeLabel">· Step-by-step</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="model-menu" id="modelMenu" role="menu" hidden>
+        <button class="model-opt" type="button" role="menuitemradio" aria-checked="true" data-mode="steps">
+          <span><b>Step-by-step</b><span>Full working for every problem, then the final answer.</span></span><span class="check">✓</span>
+        </button>
+        <button class="model-opt" type="button" role="menuitemradio" aria-checked="false" data-mode="quick">
+          <span><b>Quick answer</b><span>Just the result, no working. Good for checking homework.</span></span><span class="check">✓</span>
+        </button>
+        <button class="model-opt" type="button" role="menuitemradio" aria-checked="false" data-mode="simple">
+          <span><b>Explain simply</b><span>Plain words and small steps, like a friendly tutor.</span></span><span class="check">✓</span>
+        </button>
+      </div>
+      <div class="topbar-spacer"></div>
+      <span class="domain-pill">mathxity.com</span>
+      <button class="icon-btn" id="newChatTop" type="button" aria-label="New chat">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="column">
+        <section class="empty" id="emptyState">
+          <h1>What math shall we solve today?</h1>
+          <p>Equations, calculus, percentages, graphs and word problems — ask in plain words and get the full working, step by step.</p>
+          <div class="suggest-grid" id="suggestGrid"></div>
+          <p class="empty-note">Tip: tap <b>+</b> in the message box for maths symbols like √, π and x².</p>
+        </section>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="composer-zone">
+      <div class="composer-inner">
+        <div class="symbol-pad" id="symbolPad" hidden>
+          <h3>Insert a symbol or phrase</h3>
+          <div class="symbol-grid" id="symbolGrid"></div>
+        </div>
+        <form class="composer" id="composerForm">
+          <button class="round-btn" id="plusBtn" type="button" aria-label="Maths symbols" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="Ask any math question…" aria-label="Ask any math question"></textarea>
+          <button class="round-btn" id="micBtn" type="button" aria-label="Voice input">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+          </button>
+          <button class="round-btn send-btn" id="sendBtn" type="submit" aria-label="Send" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+        <p class="disclaimer">Mathxity shows its working — still double-check important answers.</p>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Mathxity — a maths chatbot that runs entirely in the browser.
+   Expression parser + polynomial engine + intent router.
+   ============================================================ */
+
+/* ---------- number formatting ---------- */
+function fmt(n){
+  if (typeof n !== "number" || !isFinite(n)) return String(n);
+  if (Math.abs(n) < 1e-12) n = 0;
+  var r = Math.abs(n) >= 1e-4 ? Math.round(n * 1e6) / 1e6 : n;
+  if (Math.abs(r) >= 1e15 || (Math.abs(r) > 0 && Math.abs(r) < 1e-7)) return r.toExponential(6).replace(/\.?0+e/,"e");
+  return String(r);
+}
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=a%b; a=b; b=t; } return a; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function mathSpan(s){ return '<span class="math">' + esc(s) + "</span>"; }
+
+/* ---------- expression parser ---------- */
+function normalizeExpr(s){
+  return s
+    .replace(/[×·]/g,"*").replace(/÷/g,"/").replace(/[−–—]/g,"-")
+    .replace(/π/g,"pi").replace(/τ/g,"tau").replace(/√\s*\(/g,"sqrt(").replace(/√\s*([0-9a-zA-Z.]+)/g,"sqrt($1)")
+    .replace(/²/g,"^2").replace(/³/g,"^3").replace(/⁴/g,"^4").replace(/⁵/g,"^5")
+    .replace(/\$/g,"").replace(/,/g,"")
+    .replace(/\b squared\b/gi,"^2").replace(/\b cubed\b/gi,"^3")
+    .trim();
+}
+function tokenize(s){
+  var toks=[], i=0;
+  while(i<s.length){
+    var c=s[i];
+    if(/\s/.test(c)){ i++; continue; }
+    if(/[0-9.]/.test(c)){
+      var j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++;
+      var num=parseFloat(s.slice(i,j));
+      if(isNaN(num)) throw new Error("bad number");
+      toks.push({t:"num",v:num}); i=j; continue;
+    }
+    if(/[a-zA-Z]/.test(c)){
+      var k=i; while(k<s.length && /[a-zA-Z]/.test(s[k])) k++;
+      toks.push({t:"id",v:s.slice(i,k).toLowerCase()}); i=k; continue;
+    }
+    if("+-*/^()=!".indexOf(c)>=0){ toks.push({t:c}); i++; continue; }
+    throw new Error("unexpected character " + c);
+  }
+  return toks;
+}
+var FUNCS = ["sin","cos","tan","asin","acos","atan","sinh","cosh","tanh","log","ln","sqrt","abs","exp","floor","ceil","round"];
+function parse(s){
+  var toks = tokenize(normalizeExpr(s)), pos = 0;
+  function peek(){ return toks[pos]; }
+  function next(){ return toks[pos++]; }
+  function expect(t){ if(!peek() || peek().t!==t) throw new Error("expected "+t); pos++; }
+  function parseExpr(){
+    var node = parseTerm();
+    while(peek() && (peek().t==="+" || peek().t==="-")){
+      var op = next().t, rhs = parseTerm();
+      node = {t: op==="+"?"add":"sub", a:node, b:rhs};
+    }
+    return node;
+  }
+  function startsFactor(tok){ return tok && (tok.t==="num" || tok.t==="id" || tok.t==="("); }
+  function parseTerm(){
+    var node = parseUnary();
+    while(peek() && (peek().t==="*" || peek().t==="/" || startsFactor(peek()))){
+      var op = "*";
+      if(peek().t==="*" || peek().t==="/") op = next().t;
+      var rhs = parseUnary();
+      node = {t: op==="*"?"mul":"div", a:node, b:rhs};
+    }
+    return node;
+  }
+  function parseUnary(){
+    if(peek() && peek().t==="-"){ next(); return {t:"neg", a:parseUnary()}; }
+    if(peek() && peek().t==="+"){ next(); return parseUnary(); }
+    return parsePower();
+  }
+  function parsePower(){
+    var base = parsePostfix();
+    if(peek() && peek().t==="^"){ next(); return {t:"pow", a:base, b:parseUnary()}; }
+    return base;
+  }
+  function parsePostfix(){
+    var node = parsePrimary();
+    while(peek() && peek().t==="!"){ next(); node = {t:"fact", a:node}; }
+    return node;
+  }
+  function parsePrimary(){
+    var tok = next();
+    if(!tok) throw new Error("unexpected end");
+    if(tok.t==="num") return {t:"num", v:tok.v};
+    if(tok.t==="("){ var e=parseExpr(); expect(")"); return e; }
+    if(tok.t==="id"){
+      if(tok.v==="pi") return {t:"num", v:Math.PI, name:"π"};
+      if(tok.v==="tau") return {t:"num", v:Math.PI*2, name:"τ"};
+      if(tok.v==="e" && !(peek() && peek().t==="(")) return {t:"num", v:Math.E, name:"e"};
+      if(FUNCS.indexOf(tok.v)>=0){
+        var arg;
+        if(peek() && peek().t==="("){ next(); arg=parseExpr(); expect(")"); }
+        else arg = parseUnary();
+        return {t:"func", name:tok.v, a:arg};
+      }
+      if(tok.v.length>1){
+        /* e.g. "xy" typed as one word -> x*y ; unknown words fail */
+        if(/^[xyzabcuvw]+$/.test(tok.v)){
+          var node={t:"var",name:tok.v[0]};
+          for(var i=1;i<tok.v.length;i++) node={t:"mul",a:node,b:{t:"var",name:tok.v[i]}};
+          return node;
+        }
+        throw new Error("unknown name " + tok.v);
+      }
+      return {t:"var", name:tok.v};
+    }
+    throw new Error("unexpected token");
+  }
+  var result = parseExpr();
+  if(pos < toks.length) throw new Error("trailing input");
+  return result;
+}
+function hasVar(node, name){
+  if(node.t==="var") return !name || node.name===name;
+  if(node.a && hasVar(node.a,name)) return true;
+  if(node.b && hasVar(node.b,name)) return true;
+  return false;
+}
+function evalNode(node, scope){
+  scope = scope || {};
+  switch(node.t){
+    case "num": return node.v;
+    case "var":
+      if(!(node.name in scope)) throw new Error("unknown variable " + node.name);
+      return scope[node.name];
+    case "add": return evalNode(node.a,scope)+evalNode(node.b,scope);
+    case "sub": return evalNode(node.a,scope)-evalNode(node.b,scope);
+    case "mul": return evalNode(node.a,scope)*evalNode(node.b,scope);
+    case "div": return evalNode(node.a,scope)/evalNode(node.b,scope);
+    case "pow": return Math.pow(evalNode(node.a,scope), evalNode(node.b,scope));
+    case "neg": return -evalNode(node.a,scope);
+    case "fact": {
+      var n=evalNode(node.a,scope);
+      if(n<0 || Math.floor(n)!==n) throw new Error("factorial needs a whole number ≥ 0");
+      var r=1; for(var i=2;i<=n;i++) r*=i; return r;
+    }
+    case "func": {
+      var x=evalNode(node.a,scope);
+      switch(node.name){
+        case "sin": return Math.sin(x); case "cos": return Math.cos(x); case "tan": return Math.tan(x);
+        case "asin": return Math.asin(x); case "acos": return Math.acos(x); case "atan": return Math.atan(x);
+        case "sinh": return Math.sinh(x); case "cosh": return Math.cosh(x); case "tanh": return Math.tanh(x);
+        case "log": return Math.log10(x); case "ln": return Math.log(x);
+        case "sqrt": return Math.sqrt(x); case "abs": return Math.abs(x); case "exp": return Math.exp(x);
+        case "floor": return Math.floor(x); case "ceil": return Math.ceil(x); case "round": return Math.round(x);
+      }
+    }
+  }
+  throw new Error("cannot evaluate");
+}
+/* degree trig: sin(30°) style input converted before parsing */
+function degToRad(s){
+  return s.replace(/(sin|cos|tan)\s*\(\s*(-?[\d.]+)\s*(?:°|deg(?:rees)?)\s*\)/gi,
+    function(m,f,v){ return f + "(" + (parseFloat(v)*Math.PI/180) + ")"; });
+}
+
+/* ---------- AST printing & simplification ---------- */
+var SUP = {"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹",".":"·","/":"ᐟ"};
+function sup(s){ return String(s).split("").map(function(c){ return SUP[c]||c; }).join(""); }
+function prec(node){
+  switch(node.t){ case "add": case "sub": return 1; case "mul": case "div": return 2;
+    case "neg": return 3; case "pow": return 4; default: return 5; }
+}
+function astStr(node, parentPrec){
+  parentPrec = parentPrec || 0;
+  var s;
+  switch(node.t){
+    case "num": s = node.name || fmt(node.v); break;
+    case "var": s = node.name; break;
+    case "add": s = astStr(node.a,1) + " + " + astStr(node.b,1); break;
+    case "sub": s = astStr(node.a,1) + " - " + astStr(node.b,2); break;
+    case "mul": {
+      var a=node.a, b=node.b;
+      if(a.t==="num" && (b.t==="var" || b.t==="pow" || b.t==="func"))
+        s = (a.v===1?"":a.v===-1?"-":fmt(a.v)) + astStr(b,2);
+      else if(b.t==="num" && a.t==="var") s = fmt(b.v) + astStr(a,2);
+      else s = astStr(a,2) + "·" + astStr(b,3);
+      break;
+    }
+    case "div": s = astStr(node.a,2) + "/" + astStr(node.b,3); break;
+    case "pow": {
+      var exp = node.b.t==="num" ? sup(fmt(node.b.v)) : "^(" + astStr(node.b) + ")";
+      s = astStr(node.a,5) + exp; break;
+    }
+    case "neg": s = "-" + astStr(node.a,3); break;
+    case "fact": s = astStr(node.a,5) + "!"; break;
+    case "func":
+      s = node.name==="sqrt" ? "√(" + astStr(node.a) + ")" : node.name + "(" + astStr(node.a) + ")";
+      break;
+    default: s = "?";
+  }
+  return prec(node) < parentPrec ? "(" + s + ")" : s;
+}
+function isNum(node,v){ return node.t==="num" && (v===undefined || node.v===v); }
+function simplify(node){
+  if(node.t==="num" || node.t==="var") return node;
+  var a = node.a ? simplify(node.a) : null;
+  var b = node.b ? simplify(node.b) : null;
+  var n = {t:node.t, a:a, b:b, name:node.name};
+  if(!hasVar(n)){
+    try { var v=evalNode(n); if(isFinite(v)) return {t:"num", v:v}; } catch(e){}
+  }
+  switch(n.t){
+    case "neg":
+      if(a.t==="neg") return a.a;
+      if(a.t==="num") return {t:"num", v:-a.v};
+      break;
+    case "add":
+      if(isNum(a,0)) return b; if(isNum(b,0)) return a;
+      if(b.t==="neg") return simplify({t:"sub",a:a,b:b.a});
+      break;
+    case "sub":
+      if(isNum(b,0)) return a; if(isNum(a,0)) return simplify({t:"neg",a:b});
+      if(b.t==="neg") return simplify({t:"add",a:a,b:b.a});
+      break;
+    case "mul":
+      if(isNum(a,0)||isNum(b,0)) return {t:"num",v:0};
+      if(isNum(a,1)) return b; if(isNum(b,1)) return a;
+      if(isNum(a,-1)) return simplify({t:"neg",a:b});
+      if(a.t==="num" && b.t==="mul" && b.a.t==="num")
+        return simplify({t:"mul",a:{t:"num",v:a.v*b.a.v},b:b.b});
+      if(b.t==="num" && a.t!=="num") return simplify({t:"mul",a:b,b:a});
+      if(a.t==="neg" && b.t==="neg") return simplify({t:"mul",a:a.a,b:b.a});
+      break;
+    case "div":
+      if(isNum(a,0)) return {t:"num",v:0};
+      if(isNum(b,1)) return a;
+      if(a.t==="mul" && a.a.t==="num" && b.t==="num")
+        return simplify({t:"mul",a:{t:"num",v:a.a.v/b.v},b:a.b});
+      break;
+    case "pow":
+      if(isNum(b,0)) return {t:"num",v:1};
+      if(isNum(b,1)) return a;
+      if(a.t==="pow" && a.b.t==="num" && b.t==="num")
+        return simplify({t:"pow",a:a.a,b:{t:"num",v:a.b.v*b.v}});
+      break;
+  }
+  return n;
+}
+
+/* ---------- polynomials (coeffs low -> high) ---------- */
+function polyTrim(p){ while(p.length>1 && Math.abs(p[p.length-1])<1e-12) p.pop(); return p; }
+function polyFrom(node, vname){
+  vname = vname || "x";
+  switch(node.t){
+    case "num": return [node.v];
+    case "var": return node.name===vname ? [0,1] : null;
+    case "neg": { var p=polyFrom(node.a,vname); return p ? p.map(function(c){return -c;}) : null; }
+    case "add": case "sub": {
+      var p1=polyFrom(node.a,vname), p2=polyFrom(node.b,vname);
+      if(!p1||!p2) return null;
+      var out=[], len=Math.max(p1.length,p2.length);
+      for(var i=0;i<len;i++) out.push((p1[i]||0) + (node.t==="add"?1:-1)*(p2[i]||0));
+      return polyTrim(out);
+    }
+    case "mul": {
+      var q1=polyFrom(node.a,vname), q2=polyFrom(node.b,vname);
+      if(!q1||!q2 || q1.length+q2.length>16) return null;
+      var res=new Array(q1.length+q2.length-1).fill(0);
+      for(var i=0;i<q1.length;i++) for(var j=0;j<q2.length;j++) res[i+j]+=q1[i]*q2[j];
+      return polyTrim(res);
+    }
+    case "div": {
+      var d=polyFrom(node.b,vname), num=polyFrom(node.a,vname);
+      if(!d||!num || d.length!==1 || d[0]===0) return null;
+      return polyTrim(num.map(function(c){ return c/d[0]; }));
+    }
+    case "pow": {
+      if(node.b.t!=="num" || Math.floor(node.b.v)!==node.b.v || node.b.v<0 || node.b.v>10) return null;
+      var base=polyFrom(node.a,vname); if(!base) return null;
+      var acc=[1];
+      for(var k=0;k<node.b.v;k++){
+        var tmp=new Array(acc.length+base.length-1).fill(0);
+        for(var i2=0;i2<acc.length;i2++) for(var j2=0;j2<base.length;j2++) tmp[i2+j2]+=acc[i2]*base[j2];
+        acc=polyTrim(tmp);
+      }
+      return acc;
+    }
+    default: return null;
+  }
+}
+function fracStr(c){
+  for(var d=2;d<=12;d++){
+    var n=Math.round(c*d);
+    if(n!==0 && Math.abs(c-n/d)<1e-9 && gcd(Math.abs(n),d)===1)
+      return "("+n+"/"+d+")";
+  }
+  return fmt(c);
+}
+function polyStr(p, vname){
+  vname = vname || "x";
+  var terms=[];
+  for(var i=p.length-1;i>=0;i--){
+    var c=p[i]; if(Math.abs(c)<1e-12) continue;
+    var abs=Math.abs(c), body;
+    if(i===0) body=fracStr(abs).replace(/^\(|\)$/g,"");
+    else{
+      var coef = abs===1 ? "" : fracStr(abs);
+      body = coef + vname + (i>1 ? sup(i) : "");
+    }
+    terms.push({neg:c<0, body:body});
+  }
+  if(!terms.length) return "0";
+  var s = (terms[0].neg?"-":"") + terms[0].body;
+  for(var k=1;k<terms.length;k++) s += (terms[k].neg?" - ":" + ") + terms[k].body;
+  return s;
+}
+function polyDegree(p){ p=polyTrim(p.slice()); return p.length-1; }
+
+/* ---------- derivative / integral ---------- */
+function derivative(node, vname){
+  vname = vname || "x";
+  if(!hasVar(node,vname)) return {t:"num",v:0};
+  switch(node.t){
+    case "var": return {t:"num",v:1};
+    case "add": return simplify({t:"add",a:derivative(node.a,vname),b:derivative(node.b,vname)});
+    case "sub": return simplify({t:"sub",a:derivative(node.a,vname),b:derivative(node.b,vname)});
+    case "neg": return simplify({t:"neg",a:derivative(node.a,vname)});
+    case "mul":
+      return simplify({t:"add",
+        a:{t:"mul",a:derivative(node.a,vname),b:node.b},
+        b:{t:"mul",a:node.a,b:derivative(node.b,vname)}});
+    case "div":
+      return simplify({t:"div",
+        a:{t:"sub",a:{t:"mul",a:derivative(node.a,vname),b:node.b},
+                   b:{t:"mul",a:node.a,b:derivative(node.b,vname)}},
+        b:{t:"pow",a:node.b,b:{t:"num",v:2}}});
+    case "pow": {
+      if(node.b.t==="num"){
+        var n=node.b.v;
+        return simplify({t:"mul",
+          a:{t:"mul",a:{t:"num",v:n},b:{t:"pow",a:node.a,b:{t:"num",v:n-1}}},
+          b:derivative(node.a,vname)});
+      }
+      if(node.a.t==="num"){ /* a^x */
+        return simplify({t:"mul",a:node,b:{t:"mul",a:{t:"func",name:"ln",a:node.a},b:derivative(node.b,vname)}});
+      }
+      throw new Error("general power");
+    }
+    case "func": {
+      var u=node.a, du=derivative(u,vname), core;
+      switch(node.name){
+        case "sin": core={t:"func",name:"cos",a:u}; break;
+        case "cos": core={t:"neg",a:{t:"func",name:"sin",a:u}}; break;
+        case "tan": core={t:"div",a:{t:"num",v:1},b:{t:"pow",a:{t:"func",name:"cos",a:u},b:{t:"num",v:2}}}; break;
+        case "exp": core={t:"func",name:"exp",a:u}; break;
+        case "ln": core={t:"div",a:{t:"num",v:1},b:u}; break;
+        case "log": core={t:"div",a:{t:"num",v:1},b:{t:"mul",a:u,b:{t:"func",name:"ln",a:{t:"num",v:10}}}}; break;
+        case "sqrt": core={t:"div",a:{t:"num",v:1},b:{t:"mul",a:{t:"num",v:2},b:{t:"func",name:"sqrt",a:u}}}; break;
+        case "asin": core={t:"div",a:{t:"num",v:1},b:{t:"func",name:"sqrt",a:{t:"sub",a:{t:"num",v:1},b:{t:"pow",a:u,b:{t:"num",v:2}}}}}; break;
+        case "acos": core={t:"neg",a:{t:"div",a:{t:"num",v:1},b:{t:"func",name:"sqrt",a:{t:"sub",a:{t:"num",v:1},b:{t:"pow",a:u,b:{t:"num",v:2}}}}}}; break;
+        case "atan": core={t:"div",a:{t:"num",v:1},b:{t:"add",a:{t:"num",v:1},b:{t:"pow",a:u,b:{t:"num",v:2}}}}; break;
+        default: throw new Error("derivative of "+node.name);
+      }
+      return simplify({t:"mul",a:core,b:du});
+    }
+  }
+  throw new Error("derivative");
+}
+function integralAST(node, vname){
+  vname = vname || "x";
+  var poly = polyFrom(node, vname);
+  if(poly){
+    var out=[0];
+    for(var i=0;i<poly.length;i++) out.push(poly[i]/(i+1));
+    return {str: polyStr(polyTrim(out),vname) + " + C", poly:poly};
+  }
+  if(node.t==="add"||node.t==="sub"){
+    var A=integralAST(node.a,vname), B=integralAST(node.b,vname);
+    if(A&&B) return {str:"("+A.str.replace(" + C","")+") "+(node.t==="add"?"+":"-")+" ("+B.str.replace(" + C","")+") + C"};
+    return null;
+  }
+  if(node.t==="neg"){ var N=integralAST(node.a,vname); return N?{str:"-("+N.str.replace(" + C","")+") + C"}:null; }
+  if(node.t==="mul" && node.a.t==="num"){
+    var M=integralAST(node.b,vname);
+    return M?{str:fmt(node.a.v)+"·("+M.str.replace(" + C","")+") + C"}:null;
+  }
+  if(node.t==="div" && isNum(node.a,1) && node.b.t==="var" && node.b.name===vname)
+    return {str:"ln|x| + C"};
+  if(node.t==="pow" && node.a.t==="var" && node.b.t==="num"){
+    var n=node.b.v;
+    if(n===-1) return {str:"ln|x| + C"};
+    return {str:"x"+sup(fmt(n+1))+"/"+fmt(n+1)+" + C"};
+  }
+  if(node.t==="func"){
+    var u=node.a;
+    var lin=polyFrom(u,vname);
+    if(lin && lin.length<=2){
+      var k=lin[1]||0, c=lin[0]||0;
+      if(k!==0){
+        var inner = astStr(u);
+        var divK = k===1?"":"/"+fmt(k);
+        if(node.name==="sin") return {str:"-cos("+inner+")"+divK+" + C"};
+        if(node.name==="cos") return {str:"sin("+inner+")"+divK+" + C"};
+        if(node.name==="exp") return {str:"exp("+inner+")"+divK+" + C"};
+        if(node.name==="sqrt" && c===0 && k===1) return {str:"(2/3)x"+sup("3/2")+" + C"};
+      }
+    }
+  }
+  return null;
+}
+
+/* ---------- rational (exact fractions) ---------- */
+function rat(n,d){ var g=gcd(n,d)||1; if(d<0){n=-n;d=-d;} return [n/g,d/g]; }
+function ratEval(node){
+  switch(node.t){
+    case "num": return Number.isInteger(node.v) ? [node.v,1] : null;
+    case "neg": { var a=ratEval(node.a); return a?[-a[0],a[1]]:null; }
+    case "add": case "sub": case "mul": case "div": {
+      var x=ratEval(node.a), y=ratEval(node.b);
+      if(!x||!y) return null;
+      if(node.t==="add") return rat(x[0]*y[1]+y[0]*x[1], x[1]*y[1]);
+      if(node.t==="sub") return rat(x[0]*y[1]-y[0]*x[1], x[1]*y[1]);
+      if(node.t==="mul") return rat(x[0]*y[0], x[1]*y[1]);
+      if(y[0]===0) return null;
+      return rat(x[0]*y[1], x[1]*y[0]);
+    }
+    case "pow": {
+      var base=ratEval(node.a);
+      if(!base || node.b.t!=="num" || !Number.isInteger(node.b.v) || Math.abs(node.b.v)>12) return null;
+      var e=node.b.v;
+      if(e>=0) return rat(Math.pow(base[0],e), Math.pow(base[1],e));
+      return rat(Math.pow(base[1],-e), Math.pow(base[0],-e));
+    }
+    default: return null;
+  }
+}
+function ratStr(r){
+  if(r[1]===1) return String(r[0]);
+  var whole=Math.trunc(r[0]/r[1]), rem=Math.abs(r[0]%r[1]);
+  if(whole!==0 && rem!==0) return whole + " " + rem + "/" + r[1] + "  (= " + r[0] + "/" + r[1] + ")";
+  return r[0] + "/" + r[1];
+}
+
+/* ---------- solving ---------- */
+function solvePoly(p){
+  p = polyTrim(p.slice());
+  var deg = p.length-1;
+  if(deg<1) return null;
+  if(deg===1){
+    var a=p[1], b=p[0];
+    return {kind:"linear", a:a, b:b, roots:[-b/a]};
+  }
+  if(deg===2){
+    var A=p[2], B=p[1]||0, C=p[0]||0;
+    var D=B*B-4*A*C;
+    var out={kind:"quadratic", a:A, b:B, c:C, D:D, roots:[]};
+    if(D>1e-12){
+      var sq=Math.sqrt(D);
+      out.roots=[(-B+sq)/(2*A), (-B-sq)/(2*A)].sort(function(x,y){return x-y;});
+      out.exact = Number.isInteger(sq)
+        ? null
+        : "x = (" + fmt(-B) + " ± √" + fmt(D) + ") / " + fmt(2*A);
+    } else if(Math.abs(D)<=1e-12){
+      out.roots=[-B/(2*A)]; out.repeated=true;
+    } else {
+      var re=-B/(2*A), im=Math.sqrt(-D)/Math.abs(2*A);
+      out.complex=[fmt(re)+" + "+fmt(im)+"i", fmt(re)+" - "+fmt(im)+"i"];
+    }
+    return out;
+  }
+  if(deg===3){
+    /* rational root hunt, then quadratic */
+    var lead=p[3], cons=p[0]||0, root=null;
+    if(Math.abs(cons)<1e-12) root=0;
+    else{
+      outer:
+      for(var num=1;num<=Math.abs(Math.round(cons));num++){
+        if(Math.round(cons)%num!==0) continue;
+        for(var den=1;den<=Math.abs(Math.round(lead));den++){
+          if(Math.round(lead)%den!==0) continue;
+          var cand=[num/den,-num/den];
+          for(var ci=0;ci<2;ci++){
+            var x=cand[ci];
+            if(Math.abs(p[3]*x*x*x+p[2]*x*x+p[1]*x+p[0])<1e-9){ root=x; break outer; }
+          }
+        }
+      }
+    }
+    if(root===null) return {kind:"cubic-hard"};
+    /* synthetic division */
+    var q2=p[3], q1=p[2]+q2*root, q0=p[1]+q1*root;
+    var quad=solvePoly([q0,q1,q2]);
+    var roots=[root].concat(quad.roots||[]);
+    roots.sort(function(x,y){return x-y;});
+    return {kind:"cubic", root:root, quad:[q0,q1,q2], roots:roots, complex:quad.complex};
+  }
+  return {kind:"high", deg:deg};
+}
+function factorPoly(p){
+  p=polyTrim(p.slice());
+  var deg=p.length-1;
+  /* pull out x^k */
+  var k=0; while(k<p.length-1 && Math.abs(p[k])<1e-12) k++;
+  var prefix = k===0?"":(k===1?"x":"x"+sup(k));
+  var q=p.slice(k);
+  if(q.length-1===1){
+    var body=polyStr(q);
+    return prefix ? prefix+"("+body+")" : body;
+  }
+  if(q.length-1===2){
+    var sol=solvePoly(q);
+    if(sol && sol.roots && sol.roots.length===2){
+      var lead=q[2];
+      function factorFor(r){
+        if(Number.isInteger(r)) return "(x"+(r>0?" - "+r:r<0?" + "+(-r):"")+")";
+        var den=1; while(den<=24 && !Number.isInteger(r*den)) den++;
+        if(den<=24) return "("+(den===1?"x":den+"x")+(r>0?" - "+fmt(r*den):" + "+fmt(-r*den))+")/"+den;
+        return "(x - "+fmt(r)+")";
+      }
+      var leadStr = lead===1?"":fmt(lead);
+      /* integer-root case absorbs lead cleanly when roots are integers */
+      return (prefix?prefix:"") + leadStr + factorFor(sol.roots[0]) + factorFor(sol.roots[1]);
+    }
+    return null;
+  }
+  if(q.length-1===3){
+    var s3=solvePoly(q);
+    if(s3 && s3.kind==="cubic"){
+      var rest=factorPoly(s3.quad);
+      var rf="(x"+(s3.root>0?" - "+fmt(s3.root):s3.root<0?" + "+fmt(-s3.root):"")+")";
+      return (prefix?prefix:"") + rf + (rest?"("+rest+")":"("+polyStr(s3.quad)+")");
+    }
+    return null;
+  }
+  return null;
+}
+
+/* ---------- answer builders ---------- */
+var MODE = "steps";
+function reply(intro, steps, answer, extra){
+  extra = extra || {};
+  if(MODE==="quick") return {intro:"", steps:[], answer:answer, plot:extra.plot, plain:extra.plain};
+  var out={intro:intro, steps:steps||[], answer:answer, plot:extra.plot, plain:extra.plain};
+  if(MODE==="simple" && extra.simple) out.intro = extra.simple;
+  return out;
+}
+function helpReply(){
+  return {
+    intro:"I'm Mathxity — I only do maths, but I do it with full working. Try asking me things like:",
+    steps:[
+      mathSpan("solve 2x + 5 = 15") + " or " + mathSpan("x² - 5x + 6 = 0"),
+      mathSpan("derivative of x³ + 2x") + " and " + mathSpan("integral of x²"),
+      mathSpan("15% of 240") + ", " + mathSpan("3/4 + 5/6") + ", " + mathSpan("mean of 4, 8, 15, 16"),
+      mathSpan("plot y = x² - 2x") + " to see a graph",
+      mathSpan("area of a circle radius 7") + " or " + mathSpan("hypotenuse 3 and 4")
+    ],
+    answer:"Type any maths question below ↓"
+  };
+}
+function numbersIn(s){
+  var m=s.match(/-?\d+(?:\.\d+)?/g);
+  return m ? m.map(Number) : [];
+}
+function labelled(s, words){
+  for(var i=0;i<words.length;i++){
+    var re=new RegExp(words[i]+"\\s*(?:=|is|of)?\\s*(-?\\d+(?:\\.\\d+)?)","i");
+    var m=s.match(re);
+    if(m) return parseFloat(m[1]);
+  }
+  return null;
+}
+
+function solveEquation(exprText, original){
+  var sides=exprText.split("=");
+  if(sides.length!==2) return null;
+  var lhs=parse(degToRad(sides[0])), rhs=parse(degToRad(sides[1]));
+  var diff=simplify({t:"sub",a:lhs,b:rhs});
+  var poly=polyFrom(diff,"x");
+  if(!poly){
+    return reply("That equation isn't a polynomial in x, so I can't solve it exactly with my current tools.",
+      ["Try rearranging it into the form " + mathSpan("ax² + bx + c = 0") + " and ask again."],
+      "No exact solution found");
+  }
+  var sol=solvePoly(poly);
+  var eqStr=polyStr(poly)+" = 0";
+  if(!sol || sol.kind==="high")
+    return reply("I moved everything to one side:",[mathSpan(eqStr),
+      "That's degree "+(sol?sol.deg:"?")+" — beyond what I can solve exactly here."],
+      "Try a linear, quadratic or cubic equation");
+  if(sol.kind==="linear"){
+    var steps=[
+      "Move everything to one side: " + mathSpan(eqStr),
+      "Subtract " + mathSpan(fmt(sol.b)) + " from both sides: " + mathSpan(fmt(sol.a)+"x = "+fmt(-sol.b)),
+      "Divide both sides by " + mathSpan(fmt(sol.a)) + "."
+    ];
+    if(sol.b===0) steps=[ "Move everything to one side: "+mathSpan(eqStr), "Divide both sides by "+mathSpan(fmt(sol.a))+"." ];
+    return reply("Let's solve it step by step.", steps, "x = " + fmt(sol.roots[0]),
+      {simple:"Think of it like a balance scale — whatever we do to one side, we do to the other, until x is on its own."});
+  }
+  if(sol.kind==="quadratic"){
+    var steps=[
+      "Standard form: " + mathSpan(eqStr) + " — so a = "+fmt(sol.a)+", b = "+fmt(sol.b)+", c = "+fmt(sol.c)+".",
+      "Discriminant: " + mathSpan("b² - 4ac = ("+fmt(sol.b)+")² - 4("+fmt(sol.a)+")("+fmt(sol.c)+") = "+fmt(sol.D))
+    ];
+    if(sol.complex){
+      steps.push("The discriminant is negative, so there are no real roots — the solutions are complex.");
+      steps.push("Using " + mathSpan("x = (-b ± √D) / 2a") + " with √"+fmt(sol.D)+" = "+fmt(Math.sqrt(-sol.D))+"i.");
+      return reply("This is a quadratic equation.", steps, "x = "+sol.complex[0]+"  or  x = "+sol.complex[1]);
+    }
+    if(sol.repeated){
+      steps.push("The discriminant is 0, so there's one repeated root: " + mathSpan("x = -b/2a = "+fmt(sol.roots[0])));
+      return reply("This is a quadratic equation.", steps, "x = " + fmt(sol.roots[0]) + " (repeated root)");
+    }
+    steps.push("Quadratic formula: " + mathSpan("x = (-b ± √D) / 2a = ("+fmt(-sol.b)+" ± √"+fmt(sol.D)+") / "+fmt(2*sol.a)));
+    if(sol.exact) steps.push("Exact form: " + mathSpan(sol.exact));
+    var factored=factorPoly(poly);
+    if(factored && factored.indexOf("(")>=0) steps.push("Check by factoring: " + mathSpan(factored+" = 0") + " gives the same roots.");
+    return reply("This is a quadratic equation — the quadratic formula will crack it.", steps,
+      "x = " + fmt(sol.roots[0]) + "  or  x = " + fmt(sol.roots[1]),
+      {simple:"A quadratic has x² in it, so it usually has two answers. We plug a, b and c into one magic formula."});
+  }
+  if(sol.kind==="cubic-hard"){
+    return reply("I moved everything to one side:",[mathSpan(eqStr),
+      "This cubic has no neat rational root, so it needs a numerical method I don't run yet."],
+      "No neat exact roots");
+  }
+  if(sol.kind==="cubic"){
+    var steps=[
+      "Standard form: " + mathSpan(eqStr),
+      "Testing possible rational roots, " + mathSpan("x = "+fmt(sol.root)) + " works, so " + mathSpan("(x"+(sol.root>0?" - "+fmt(sol.root):sol.root<0?" + "+fmt(-sol.root):"")+")") + " is a factor.",
+      "Dividing it out leaves the quadratic " + mathSpan(polyStr(sol.quad)+" = 0") + ", which the quadratic formula solves."
+    ];
+    var ans = sol.complex
+      ? "x = "+fmt(sol.root)+",  x = "+sol.complex[0]+",  x = "+sol.complex[1]
+      : "x = " + sol.roots.map(fmt).join(",  x = ");
+    return reply("This is a cubic — first find one root, then reduce it to a quadratic.", steps, ans);
+  }
+  return null;
+}
+
+function answerQuestion(raw){
+  var text = raw.trim();
+  var lower = text.toLowerCase().replace(/[?!.]+$/,"").trim();
+
+  /* greetings / meta */
+  if(/^(hi|hello|hey|hii+|yo|namaste|good (morning|afternoon|evening))\b/.test(lower) && lower.length<40)
+    return {intro:"Hi! I'm Mathxity, your maths chatbot. Give me an equation, a calculus question, a percentage — anything with numbers — and I'll work through it step by step.",
+      steps:["Try: "+mathSpan("solve x² - 5x + 6 = 0")+" or "+mathSpan("what is 15% of 240")],
+      answer:"What shall we solve first?"};
+  if(/\b(who are you|what can you do|help|what do you do)\b/.test(lower) && !/\d/.test(lower)) return helpReply();
+  if(/^(thanks|thank you|great|nice|awesome|cool|ok|okay)\b/.test(lower) && lower.length<40)
+    return {intro:"Anytime! Maths is my whole personality.",steps:[],answer:"Send the next problem whenever you're ready."};
+  if(!/\d/.test(lower) && !/[xyz]/.test(lower) && lower.length>0 && !/plot|graph|derivative|integral/.test(lower)){
+    /* maybe a word-only question we can't compute */
+    if(!/^(solve|factor|simplify|expand)/.test(lower)) return helpReply();
+  }
+
+  /* strip polite wrappers */
+  var work = text.replace(/\?+$/,"").trim();
+  work = work.replace(/^(please\s+)?(can you\s+|could you\s+)?(tell me\s+)?/i,"");
+
+  try{
+    /* ---- plot ---- */
+    var plotM = work.match(/^(?:plot|graph|draw|sketch)(?:\s+the\s+graph\s+of)?\s+(?:y\s*=\s*)?(.+)$/i);
+    if(plotM){
+      var expr=plotM[1].trim();
+      var node=parse(degToRad(expr));
+      var poly=polyFrom(node,"x");
+      var steps=["Plotting " + mathSpan("y = "+astStr(simplify(node))) + " for x from -10 to 10."];
+      if(poly && polyDegree(poly)===2){
+        var vx=-poly[1]/(2*poly[2]);
+        steps.push("It's a parabola opening "+(poly[2]>0?"upwards":"downwards")+", with vertex at x = "+fmt(vx)+".");
+        var s2=solvePoly(poly);
+        if(s2.roots && s2.roots.length) steps.push("It crosses the x-axis at x = "+s2.roots.map(fmt).join(" and x = ")+".");
+        else steps.push("It never crosses the x-axis (no real roots).");
+      }
+      if(poly && polyDegree(poly)===1 && poly[1]!==0)
+        steps.push("It's a straight line with gradient "+fmt(poly[1])+" crossing the y-axis at "+fmt(poly[0])+".");
+      steps.push("The y-intercept (where x = 0) is y = "+fmt(evalNode(node,{x:0}))+".");
+      return reply("Here's the graph:", steps, "y = "+astStr(simplify(node)), {plot:expr});
+    }
+
+    /* ---- derivative ---- */
+    var derM = work.match(/^(?:find\s+)?(?:the\s+)?(?:derivative|differentiate|differentiation)(?:\s+of)?\s+(.+)$/i)
+            || work.match(/^d\/d([a-z])\s*(?:of\s+)?(.+)$/i);
+    if(derM){
+      var dExpr=(derM[2]||derM[1]).replace(/\s+with respect to\s+[a-z]$/i,"").trim();
+      var dNode=parse(degToRad(dExpr));
+      var dPoly=polyFrom(dNode,"x");
+      var dRes=derivative(dNode,"x");
+      var dOut = dPoly ? polyStr(polyTrim(dPoly.slice(1).map(function(c,i){return c*(i+1);}))) : astStr(simplify(dRes));
+      var steps=[];
+      if(dPoly){
+        steps.push("Use the power rule on each term: " + mathSpan("d/dx (xⁿ) = n·xⁿ⁻¹") + ".");
+        for(var i=dPoly.length-1;i>=1;i--){
+          if(Math.abs(dPoly[i])<1e-12) continue;
+          steps.push(mathSpan((dPoly[i]===1?"":fmt(dPoly[i]))+"x"+(i>1?sup(i):"")) + "  →  " + mathSpan(fmt(dPoly[i]*i)+(i-1>=1?"x":"")+(i-1>1?sup(i-1):"")) + (i===1?" (a straight-line term becomes its gradient)":""));
+        }
+        if(Math.abs(dPoly[0]||0)>1e-12) steps.push("The constant "+mathSpan(fmt(dPoly[0]))+" differentiates to 0 — constants don't change.");
+      } else {
+        steps.push("Apply the chain / product / quotient rules as needed to "+mathSpan(astStr(dNode))+".");
+        steps.push("Simplify the result.");
+      }
+      return reply("Differentiating "+mathSpan(astStr(simplify(dNode)))+" with respect to x:", steps,
+        "dy/dx = " + dOut,
+        {simple:"A derivative tells you how fast something is changing. For xⁿ, bring the power down in front and reduce the power by 1."});
+    }
+
+    /* ---- integral ---- */
+    var intM = work.match(/^(?:find\s+)?(?:the\s+)?(?:integral|integrate|antiderivative)(?:\s+of)?\s+(.+)$/i)
+            || work.match(/^∫\s*(.+?)(?:\s*dx)?$/i);
+    if(intM){
+      var iBody=intM[1].trim();
+      var defM=iBody.match(/^(.+?)\s+from\s+(-?[\d.]+)\s+to\s+(-?[\d.]+)$/i);
+      if(defM){
+        var fNode=parse(degToRad(defM[1].replace(/\s*dx$/i,"")));
+        var lo=parseFloat(defM[2]), hi=parseFloat(defM[3]);
+        var N=2000, h=(hi-lo)/N, sum=evalNode(fNode,{x:lo})+evalNode(fNode,{x:hi});
+        for(var sI=1;sI<N;sI++) sum += (sI%2?4:2)*evalNode(fNode,{x:lo+sI*h});
+        var val=sum*h/3;
+        var anti=integralAST(fNode,"x");
+        var steps=["This is a definite integral — it gives the signed area under "+mathSpan("y = "+astStr(simplify(fNode)))+" between x = "+fmt(lo)+" and x = "+fmt(hi)+"."];
+        if(anti) steps.push("Antiderivative: "+mathSpan("F(x) = "+anti.str.replace(" + C",""))+", then evaluate F("+fmt(hi)+") - F("+fmt(lo)+").");
+        else steps.push("Evaluated numerically with Simpson's rule.");
+        return reply("Working it out:", steps, "∫ from "+fmt(lo)+" to "+fmt(hi)+" = "+fmt(val));
+      }
+      var iExpr=iBody.replace(/\s*dx$/i,"").trim();
+      var iNode=parse(degToRad(iExpr));
+      var iRes=integralAST(iNode,"x");
+      if(!iRes)
+        return reply("I couldn't find a closed-form antiderivative for "+mathSpan(astStr(simplify(iNode)))+" with my current rules.",
+          ["I handle polynomials, sin, cos, exp, 1/x and √x. Try a definite integral instead — e.g. "+mathSpan("integral of "+iExpr+" from 0 to 1")+" — and I'll compute the area numerically."],
+          "No closed form found");
+      var iSteps=["Reverse the power rule: "+mathSpan("∫xⁿ dx = xⁿ⁺¹/(n+1) + C")+"."];
+      var iPoly=polyFrom(iNode,"x");
+      if(iPoly){
+        for(var ii=iPoly.length-1;ii>=0;ii--){
+          if(Math.abs(iPoly[ii])<1e-12) continue;
+          iSteps.push(mathSpan((iPoly[ii]===1&&ii>0?"":fmt(iPoly[ii]))+(ii>0?"x"+(ii>1?sup(ii):""):""))+"  →  "+mathSpan(fracStr(iPoly[ii]/(ii+1))+"x"+(ii+1>1?sup(ii+1):"")));
+        }
+      }
+      iSteps.push("Add the constant of integration, C — any constant differentiates back to the same thing.");
+      return reply("Integrating "+mathSpan(astStr(simplify(iNode)))+" with respect to x:", iSteps, "∫ = " + iRes.str,
+        {simple:"Integrating is differentiation in reverse: raise the power by 1, then divide by the new power."});
+    }
+
+    /* ---- statistics ---- */
+    var statM=lower.match(/\b(mean|average|median|mode|range|standard deviation|variance|sum)\b/);
+    if(statM && numbersIn(work).length>=2){
+      var nums=numbersIn(work.replace(/^(the\s+)?(mean|average|median|mode|range|standard deviation|variance|sum)(\s+of)?/i,""));
+      if(nums.length>=2){
+        var sorted=nums.slice().sort(function(a,b){return a-b;});
+        var sumN=nums.reduce(function(a,b){return a+b;},0), mean=sumN/nums.length;
+        var kind=statM[1];
+        if(kind==="mean"||kind==="average")
+          return reply("The mean is the total shared equally between all the values.",
+            ["Add them up: "+mathSpan(nums.map(fmt).join(" + ")+" = "+fmt(sumN)),
+             "Divide by how many there are ("+nums.length+"): "+mathSpan(fmt(sumN)+" ÷ "+nums.length)],
+            "Mean = "+fmt(mean),
+            {simple:"Add everything together, then share it out equally — that's the average."});
+        if(kind==="sum")
+          return reply("Adding them all together:",[mathSpan(nums.map(fmt).join(" + "))],"Sum = "+fmt(sumN));
+        if(kind==="median"){
+          var mid=sorted.length%2? sorted[(sorted.length-1)/2] : (sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+          return reply("The median is the middle value once the numbers are in order.",
+            ["Sorted: "+mathSpan(sorted.map(fmt).join(", ")),
+             sorted.length%2? "The middle value is "+mathSpan(fmt(mid))+"." : "Two middle values, "+fmt(sorted[sorted.length/2-1])+" and "+fmt(sorted[sorted.length/2])+" — average them."],
+            "Median = "+fmt(mid));
+        }
+        if(kind==="mode"){
+          var counts={}, best=0, modes=[];
+          nums.forEach(function(n){ counts[n]=(counts[n]||0)+1; if(counts[n]>best)best=counts[n]; });
+          Object.keys(counts).forEach(function(k){ if(counts[k]===best) modes.push(Number(k)); });
+          if(best===1) return reply("Every value appears exactly once.",["Sorted: "+mathSpan(sorted.map(fmt).join(", "))],"No mode");
+          return reply("The mode is the value that appears most often.",
+            ["Sorted: "+mathSpan(sorted.map(fmt).join(", ")), mathSpan(modes.map(fmt).join(" and "))+" appear"+(modes.length>1?"":"s")+" "+best+" times — more than anything else."],
+            "Mode = "+modes.map(fmt).join(", "));
+        }
+        if(kind==="range")
+          return reply("Range is the spread from smallest to largest.",
+            ["Largest = "+fmt(sorted[sorted.length-1])+", smallest = "+fmt(sorted[0]),
+             mathSpan(fmt(sorted[sorted.length-1])+" - "+fmt(sorted[0]))],
+            "Range = "+fmt(sorted[sorted.length-1]-sorted[0]));
+        if(kind==="variance"||kind==="standard deviation"){
+          var varN=nums.reduce(function(a,n){return a+(n-mean)*(n-mean);},0)/nums.length;
+          var sd=Math.sqrt(varN);
+          return reply("Standard deviation measures how spread out the values are around the mean.",
+            ["Mean = "+mathSpan(fmt(mean)),
+             "Average squared distance from the mean (variance) = "+mathSpan(fmt(varN)),
+             "Square-root it to get back to the original units."],
+            kind==="variance" ? "Variance = "+fmt(varN) : "Standard deviation = "+fmt(sd));
+        }
+      }
+    }
+
+    /* ---- percentages ---- */
+    var pct;
+    if((pct=lower.match(/(-?[\d.]+)\s*(?:%|percent)\s+of\s+(-?[\d.]+)/))){
+      var p=parseFloat(pct[1]), base=parseFloat(pct[2]);
+      return reply(pct[1]+"% means "+pct[1]+" out of every 100.",
+        ["Convert to a decimal: "+mathSpan(pct[1]+"% = "+fmt(p/100)),
+         "Multiply: "+mathSpan(fmt(p/100)+" × "+fmt(base))],
+        fmt(p)+"% of "+fmt(base)+" = "+fmt(p/100*base),
+        {simple:"Percent just means “out of 100”, so we turn it into a decimal and multiply."});
+    }
+    if((pct=lower.match(/what\s+(?:percent|percentage)\s+is\s+(-?[\d.]+)\s+of\s+(-?[\d.]+)/))
+       || (pct=lower.match(/(-?[\d.]+)\s+is\s+what\s+(?:percent|percentage)\s+of\s+(-?[\d.]+)/))){
+      var part=parseFloat(pct[1]), whole=parseFloat(pct[2]);
+      return reply("Divide the part by the whole, then turn it into a percentage.",
+        [mathSpan(fmt(part)+" ÷ "+fmt(whole)+" = "+fmt(part/whole)),
+         "Multiply by 100: "+mathSpan(fmt(part/whole)+" × 100")],
+        fmt(part)+" is "+fmt(part/whole*100)+"% of "+fmt(whole));
+    }
+    if((pct=lower.match(/(?:increase|raise)\s+(-?[\d.]+)\s+by\s+(-?[\d.]+)\s*(?:%|percent)/))
+       || (pct=lower.match(/(-?[\d.]+)\s+(?:increased|up)\s+by\s+(-?[\d.]+)\s*(?:%|percent)/))){
+      var b1=parseFloat(pct[1]), p1=parseFloat(pct[2]);
+      return reply("Find the increase first, then add it on.",
+        [fmt(p1)+"% of "+fmt(b1)+" = "+mathSpan(fmt(b1*p1/100)),
+         mathSpan(fmt(b1)+" + "+fmt(b1*p1/100))],
+        fmt(b1)+" increased by "+fmt(p1)+"% = "+fmt(b1*(1+p1/100)));
+    }
+    if((pct=lower.match(/(?:decrease|reduce|discount|take)\s+(-?[\d.]+)\s+by\s+(-?[\d.]+)\s*(?:%|percent)/))
+       || (pct=lower.match(/(-?[\d.]+)\s*(?:%|percent)\s+off\s+(-?[\d.]+)/))){
+      var swap = /off/.test(lower);
+      var b2=parseFloat(swap?pct[2]:pct[1]), p2=parseFloat(swap?pct[1]:pct[2]);
+      return reply("Find the amount coming off, then subtract it.",
+        [fmt(p2)+"% of "+fmt(b2)+" = "+mathSpan(fmt(b2*p2/100)),
+         mathSpan(fmt(b2)+" - "+fmt(b2*p2/100))],
+        fmt(b2)+" with "+fmt(p2)+"% off = "+fmt(b2*(1-p2/100)));
+    }
+
+    /* ---- prime / gcd / lcm / factorial ---- */
+    var primeM=lower.match(/is\s+(\d+)\s+(?:a\s+)?prime/);
+    if(primeM){
+      var n=parseInt(primeM[1],10), factors=[];
+      for(var d=2;d*d<=n;d++) if(n%d===0) factors.push(d);
+      if(n<2) return reply("Prime numbers start from 2.",[n+" is less than 2."],n+" is not prime");
+      if(!factors.length)
+        return reply("A prime number has exactly two factors: 1 and itself.",
+          ["I tested every possible divisor up to √"+n+" ≈ "+fmt(Math.sqrt(n))+" — none divide "+n+" evenly."],
+          n+" is prime ✓");
+      return reply("A prime number has exactly two factors: 1 and itself.",
+        [n+" is divisible by "+factors[0]+": "+mathSpan(n+" = "+factors[0]+" × "+(n/factors[0]))],
+        n+" is not prime");
+    }
+    if(/\b(gcd|hcf|greatest common|lcm|lowest common|least common)\b/.test(lower)){
+      var gNums=numbersIn(work).filter(function(x){return Number.isInteger(x)&&x>0;});
+      if(gNums.length>=2){
+        var g=gNums.reduce(gcd);
+        if(/\blcm|lowest common|least common/.test(lower)){
+          var l=gNums.reduce(function(a,b){return a*b/gcd(a,b);});
+          return reply("The LCM is the smallest number that all of them divide into.",
+            ["GCD of "+gNums.join(", ")+" is "+g+".","LCM = product ÷ GCD, applied step by step."],
+            "LCM = "+l);
+        }
+        return reply("The GCD (greatest common divisor) is the largest number dividing all of them.",
+          ["Checking common factors of "+gNums.join(", ")+"."],
+          "GCD = "+g);
+      }
+    }
+    var factM=lower.match(/factorial\s+of\s+(\d+)/) || lower.match(/^(\d+)\s*!$/);
+    if(factM){
+      var fn=parseInt(factM[1],10);
+      if(fn>170) return reply(fn+"! is astronomically large — bigger than standard numbers can hold.",[],fn+"! ≈ 7.3×10³⁰⁶ or more");
+      var parts=[]; for(var fi=fn;fi>=1;fi--) parts.push(fi);
+      var fv=1; for(var fj=2;fj<=fn;fj++) fv*=fj;
+      return reply("Factorial means multiply every whole number from "+fn+" down to 1.",
+        [mathSpan(fn+"! = "+(fn<=10?parts.join(" × "):fn+" × "+(fn-1)+" × … × 1"))],
+        fn+"! = "+fmt(fv));
+    }
+
+    /* ---- geometry ---- */
+    var numsAll=numbersIn(work);
+    if(/hypotenuse|pythag/.test(lower) && numsAll.length>=2){
+      var ha=numsAll[0], hb=numsAll[1];
+      return reply("Pythagoras: in a right-angled triangle, "+mathSpan("c² = a² + b²")+".",
+        [mathSpan("c² = "+fmt(ha)+"² + "+fmt(hb)+"² = "+fmt(ha*ha)+" + "+fmt(hb*hb)+" = "+fmt(ha*ha+hb*hb)),
+         "Square-root both sides: "+mathSpan("c = √"+fmt(ha*ha+hb*hb))],
+        "Hypotenuse = "+fmt(Math.sqrt(ha*ha+hb*hb)),
+        {simple:"Square the two shorter sides, add them, then square-root — that gives the longest side."});
+    }
+    if(/circle/.test(lower) && numsAll.length>=1){
+      var r=labelled(lower,["radius","r"]);
+      var dia=labelled(lower,["diameter","d"]);
+      if(r===null && dia!==null) r=dia/2;
+      if(r===null) r=numsAll[0];
+      if(/circumference|perimeter/.test(lower))
+        return reply("Circumference is the distance around the circle: "+mathSpan("C = 2πr")+".",
+          [mathSpan("C = 2 × π × "+fmt(r))],
+          "Circumference = "+fmt(2*Math.PI*r)+"  (≈ "+fmt(2*r)+"π)");
+      return reply("Area of a circle: "+mathSpan("A = πr²")+".",
+        ["Radius r = "+fmt(r)+", so r² = "+fmt(r*r)+".", mathSpan("A = π × "+fmt(r*r))],
+        "Area = "+fmt(Math.PI*r*r)+"  (≈ "+fmt(r*r)+"π)");
+    }
+    if(/rectangle/.test(lower) && numsAll.length>=2){
+      var L=labelled(lower,["length","l"])||numsAll[0], W=labelled(lower,["width","breadth","w"])||numsAll[1];
+      if(/perimeter/.test(lower))
+        return reply("Perimeter adds up all four sides: "+mathSpan("P = 2(l + w)")+".",
+          [mathSpan("P = 2("+fmt(L)+" + "+fmt(W)+") = 2 × "+fmt(L+W))],
+          "Perimeter = "+fmt(2*(L+W)));
+      return reply("Area of a rectangle is length × width.",
+        [mathSpan(fmt(L)+" × "+fmt(W))], "Area = "+fmt(L*W));
+    }
+    if(/triangle/.test(lower) && numsAll.length>=2 && /area/.test(lower)){
+      var tb=labelled(lower,["base","b"])||numsAll[0], th=labelled(lower,["height","h"])||numsAll[1];
+      return reply("Area of a triangle: "+mathSpan("A = ½ × base × height")+".",
+        [mathSpan("A = 0.5 × "+fmt(tb)+" × "+fmt(th))], "Area = "+fmt(0.5*tb*th));
+    }
+    if(/square/.test(lower) && numsAll.length>=1 && /area|perimeter/.test(lower)){
+      var side=numsAll[0];
+      if(/perimeter/.test(lower))
+        return reply("A square has 4 equal sides.",[mathSpan("P = 4 × "+fmt(side))],"Perimeter = "+fmt(4*side));
+      return reply("Area of a square is side × side.",[mathSpan(fmt(side)+" × "+fmt(side))],"Area = "+fmt(side*side));
+    }
+    if(/sphere/.test(lower) && numsAll.length>=1){
+      var sr=labelled(lower,["radius","r"])||numsAll[0];
+      return reply("Volume of a sphere: "+mathSpan("V = (4/3)πr³")+".",
+        [mathSpan("V = (4/3) × π × "+fmt(sr)+"³")],
+        "Volume = "+fmt(4/3*Math.PI*sr*sr*sr));
+    }
+    if(/cylinder/.test(lower) && numsAll.length>=2){
+      var cr=labelled(lower,["radius","r"])||numsAll[0], ch=labelled(lower,["height","h"])||numsAll[1];
+      return reply("Volume of a cylinder: "+mathSpan("V = πr²h")+" — base area times height.",
+        [mathSpan("V = π × "+fmt(cr)+"² × "+fmt(ch))],
+        "Volume = "+fmt(Math.PI*cr*cr*ch));
+    }
+    if(/cube/.test(lower) && numsAll.length>=1 && /volume|surface/.test(lower)){
+      var cs=numsAll[0];
+      if(/surface/.test(lower))
+        return reply("A cube has 6 square faces.",[mathSpan("6 × "+fmt(cs)+"²")],"Surface area = "+fmt(6*cs*cs));
+      return reply("Volume of a cube is side cubed.",[mathSpan(fmt(cs)+"³")],"Volume = "+fmt(cs*cs*cs));
+    }
+
+    /* ---- speed / interest ---- */
+    if(/\bspeed\b/.test(lower) && numsAll.length>=2){
+      var dist=labelled(lower,["distance"])||numsAll[0], time=labelled(lower,["time","in"])||numsAll[1];
+      return reply("Speed = distance ÷ time.",
+        [mathSpan(fmt(dist)+" ÷ "+fmt(time))], "Speed = "+fmt(dist/time)+" per hour (in your units)");
+    }
+    if(/simple interest|interest/.test(lower) && numsAll.length>=3){
+      var P=labelled(lower,["principal","amount","borrow","invest"])||numsAll[0];
+      var R=labelled(lower,["rate"])||numsAll[1];
+      var T=labelled(lower,["time","years","year"])||numsAll[2];
+      return reply("Simple interest: "+mathSpan("I = P × R × T ÷ 100")+".",
+        [mathSpan("I = "+fmt(P)+" × "+fmt(R)+" × "+fmt(T)+" ÷ 100")],
+        "Interest = "+fmt(P*R*T/100)+"  (total = "+fmt(P+P*R*T/100)+")");
+    }
+
+    /* ---- factor / simplify / expand ---- */
+    var facM=work.match(/^(?:factor|factorise|factorize)(?:\s+of)?\s+(.+)$/i);
+    if(facM){
+      var fNode=parse(degToRad(facM[1]));
+      var fPoly=polyFrom(fNode,"x");
+      if(fPoly){
+        var factored2=factorPoly(fPoly);
+        if(factored2)
+          return reply("Factoring "+mathSpan(polyStr(fPoly))+" — looking for brackets that multiply back out to it:",
+            ["The roots of "+mathSpan(polyStr(fPoly)+" = 0")+" tell us the brackets.",
+             "Expand "+mathSpan(factored2)+" to check — it gives back "+mathSpan(polyStr(fPoly))+"."],
+            polyStr(fPoly)+" = "+factored2);
+        return reply("I couldn't factor "+mathSpan(polyStr(fPoly))+" into neat brackets over the real numbers.",
+          ["Its roots aren't tidy rational numbers."], "No neat factorisation");
+      }
+    }
+    var simM=work.match(/^(?:simplify|expand)(?:\s+of)?\s+(.+)$/i);
+    if(simM){
+      var sNode=parse(degToRad(simM[1]));
+      var sPoly=polyFrom(sNode,"x");
+      if(sPoly)
+        return reply("Expanding the brackets and collecting like terms:",
+          ["Multiply everything out, then group the x² terms, x terms and constants together."],
+          polyStr(sPoly));
+      return reply("Simplifying:",["Cancelling and collecting where possible."],
+        astStr(simplify(sNode)));
+    }
+
+    /* ---- solve / equation ---- */
+    var solveM=work.match(/^(?:solve|find\s+x\s+in|find\s+the\s+value\s+of\s+x\s+in)\s+(.+)$/i);
+    var eqText = solveM ? solveM[1] : (work.indexOf("=")>=0 && !/^y\s*=/i.test(work) && !/\b(?:when|at|for)\s+x\s*=/i.test(work) && !/^if\s+x\s*=/i.test(work) ? work : null);
+    if(eqText){
+      if(eqText.indexOf("=")<0) eqText = eqText + " = 0";
+      var solved=solveEquation(eqText, work);
+      if(solved) return solved;
+    }
+    if(/^y\s*=/i.test(work)){
+      var yExpr=work.replace(/^y\s*=\s*/i,"");
+      var yNode=parse(degToRad(yExpr));
+      return reply("That's a function of x. I can graph it, differentiate it, or evaluate it at a point.",
+        ["Try "+mathSpan("plot y = "+yExpr)+", "+mathSpan("derivative of "+yExpr)+", or give me an x value."],
+        "y = "+astStr(simplify(yNode)), {plot:yExpr});
+    }
+
+    /* ---- evaluate at a value ---- */
+    var atM=work.match(/^(.+?)\s+(?:when|at|for)\s+x\s*=\s*(-?[\d.]+)$/i)
+         || work.match(/^if\s+x\s*=\s*(-?[\d.]+)[,\s]+(?:find\s+)?(.+)$/i);
+    if(atM){
+      var xv, xExpr;
+      if(/^if/i.test(work)){ xv=parseFloat(atM[1]); xExpr=atM[2]; }
+      else { xExpr=atM[1]; xv=parseFloat(atM[2]); }
+      xExpr=xExpr.replace(/^(what is|calculate|evaluate|find)\s+/i,"");
+      var xNode=parse(degToRad(xExpr));
+      var xVal=evalNode(xNode,{x:xv});
+      return reply("Substitute x = "+fmt(xv)+" everywhere x appears.",
+        [mathSpan(astStr(simplify(xNode)))+"  with x = "+fmt(xv), "Work through the arithmetic (brackets and powers first)."],
+        fmt(xVal));
+    }
+
+    /* ---- plain evaluation ---- */
+    var exprText=work
+      .replace(/^(what is|what's|calculate|compute|evaluate|find|how much is|value of)\s+/i,"")
+      .replace(/\s*=\s*\??$/,"").trim();
+    if(exprText){
+      var node=parse(degToRad(exprText));
+      if(hasVar(node)){
+        var vPoly=polyFrom(node,"x");
+        if(vPoly)
+          return reply("That expression contains x, so it simplifies rather than giving one number:",
+            ["Collecting like terms: "+mathSpan(polyStr(vPoly)),
+             "Give me a value — e.g. "+mathSpan(exprText+" when x = 3")+" — or ask me to solve, differentiate or plot it."],
+            polyStr(vPoly));
+        return reply("That contains a variable, so there's no single numeric answer yet.",
+          ["Simplified: "+mathSpan(astStr(simplify(node))),
+           "Try "+mathSpan("derivative of "+exprText)+" or give x a value."],
+          astStr(simplify(node)));
+      }
+      var value=evalNode(node);
+      if(!isFinite(value))
+        return reply("That one blows up — division by zero or an undefined operation.",
+          [mathSpan(astStr(simplify(node)))+" has no finite value."], "Undefined");
+      var steps=["Follow the order of operations: brackets, powers, × and ÷, then + and −."];
+      var rat=ratEval(node);
+      var answer;
+      if(rat && rat[1]!==1 && /\//.test(exprText)){
+        steps.push("Working with exact fractions, it comes to "+mathSpan(rat[0]+"/"+rat[1])+".");
+        answer=ratStr(rat)+"  ≈  "+fmt(value);
+      } else {
+        if(node.t==="func" && (node.name==="sin"||node.name==="cos"||node.name==="tan"))
+          steps.push("Angles are in radians here — add ° for degrees, e.g. "+mathSpan("sin(30°)")+".");
+        answer=fmt(value);
+      }
+      var pretty=astStr(simplify(node));
+      return reply(mathSpan(pretty)+" =", steps, answer);
+    }
+  }catch(err){
+    return {
+      intro:"Hmm, I couldn't quite parse that as maths. I work best with clear expressions — for example:",
+      steps:[
+        mathSpan("solve 3x - 7 = 2x + 4"),
+        mathSpan("derivative of sin(x) + x²"),
+        mathSpan("what is 45 × 12 + 30"),
+        mathSpan("integral of x² from 0 to 3")
+      ],
+      answer:"Try rephrasing it as an expression"
+    };
+  }
+  return helpReply();
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+var $=function(id){ return document.getElementById(id); };
+var messagesEl=$("messages"), emptyEl=$("emptyState"), scrollEl=$("scroll"),
+    inputEl=$("input"), sendBtn=$("sendBtn"), historyEl=$("history");
+
+var sessions=[];           /* {id,title,messages:[{role,text|data}]} */
+var current=null;
+var sessionSeq=0;
+
+var SUGGESTIONS=[
+  {glyph:"x=", title:"Solve an equation", prompt:"solve x² - 5x + 6 = 0"},
+  {glyph:"∫",  title:"Calculus",          prompt:"integral of x² + 3x"},
+  {glyph:"%",  title:"Percentages",       prompt:"what is 15% of 240"},
+  {glyph:"∿",  title:"Graph a function",  prompt:"plot y = x² - 2x"}
+];
+var TOPICS=["Algebra","Calculus","Percentages","Fractions","Statistics","Geometry","Graphs"];
+var TOPIC_PROMPTS={
+  "Algebra":"solve 3x - 7 = 2x + 4",
+  "Calculus":"derivative of x³ + 2x",
+  "Percentages":"what percent is 30 of 120",
+  "Fractions":"3/4 + 5/6",
+  "Statistics":"mean of 4, 8, 15, 16, 23",
+  "Geometry":"area of a circle radius 7",
+  "Graphs":"plot y = sin(x)"
+};
+
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._timer); t._timer=setTimeout(function(){ t.classList.remove("show"); },2600);
+}
+function scrollToBottom(){
+  requestAnimationFrame(function(){ scrollEl.scrollTop=scrollEl.scrollHeight; });
+}
+
+function renderSuggestions(){
+  var grid=$("suggestGrid"); grid.innerHTML="";
+  SUGGESTIONS.forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.className="suggest";
+    b.innerHTML='<span class="glyph" aria-hidden="true">'+esc(s.glyph)+'</span><span><b>'+esc(s.title)+'</b><span>'+esc(s.prompt)+'</span></span>';
+    b.addEventListener("click",function(){ send(s.prompt); });
+    grid.appendChild(b);
+  });
+  var topics=$("topics"); topics.innerHTML="";
+  TOPICS.forEach(function(t){
+    var b=document.createElement("button");
+    b.type="button"; b.className="topic"; b.textContent=t;
+    b.addEventListener("click",function(){ send(TOPIC_PROMPTS[t]); closeSidebar(); });
+    topics.appendChild(b);
+  });
+}
+
+function renderHistory(filter){
+  historyEl.innerHTML="";
+  var list=sessions.filter(function(s){
+    return !filter || s.title.toLowerCase().indexOf(filter.toLowerCase())>=0;
+  });
+  if(!sessions.length){
+    historyEl.innerHTML='<h2>Recent</h2><p class="history-empty">No chats yet.<br>Ask your first maths question and it will show up here.</p>';
+    return;
+  }
+  var h=document.createElement("h2"); h.textContent="Recent"; historyEl.appendChild(h);
+  if(!list.length){
+    var p=document.createElement("p"); p.className="history-empty"; p.textContent="No chats match that search.";
+    historyEl.appendChild(p); return;
+  }
+  list.slice().reverse().forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chat-item"+(current&&current.id===s.id?" active":"");
+    b.textContent=s.title; b.title=s.title;
+    b.addEventListener("click",function(){ openSession(s); closeSidebar(); });
+    historyEl.appendChild(b);
+  });
+}
+
+function drawPlot(canvas, expr){
+  var node;
+  try{ node=parse(degToRad(expr)); }catch(e){ return; }
+  var W=720,H=440,dpr=window.devicePixelRatio||1;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  var ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  var dark=window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var gridC=dark?"#333":"#e8e8e8", axisC=dark?"#888":"#999", lineC="#6366f1", labelC=dark?"#aaa":"#777";
+  var xMin=-10,xMax=10;
+  /* choose a y-range that fits most of the curve */
+  var ys=[];
+  for(var i=0;i<=200;i++){
+    var x=xMin+(xMax-xMin)*i/200;
+    try{ var y=evalNode(node,{x:x}); if(isFinite(y)) ys.push(y); }catch(e){}
+  }
+  ys.sort(function(a,b){return a-b;});
+  var yMin=-10,yMax=10;
+  if(ys.length){
+    var lo=ys[Math.floor(ys.length*0.04)], hi=ys[Math.floor(ys.length*0.96)];
+    var span=Math.max(hi-lo,4);
+    var mid=(hi+lo)/2;
+    yMin=Math.floor(mid-span*0.65); yMax=Math.ceil(mid+span*0.65);
+    if(yMin>-2)yMin=-2; if(yMax<2)yMax=2;
+  }
+  function px(x){ return (x-xMin)/(xMax-xMin)*W; }
+  function py(y){ return H-(y-yMin)/(yMax-yMin)*H; }
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle=gridC; ctx.lineWidth=1; ctx.fillStyle=labelC;
+  ctx.font="20px 'JetBrains Mono', monospace";
+  var stepX=2, stepY=Math.max(1,Math.round((yMax-yMin)/8));
+  for(var gx=Math.ceil(xMin/stepX)*stepX;gx<=xMax;gx+=stepX){
+    ctx.beginPath(); ctx.moveTo(px(gx),0); ctx.lineTo(px(gx),H); ctx.stroke();
+    if(gx!==0) ctx.fillText(String(gx),px(gx)+4,py(0)+24);
+  }
+  for(var gy=Math.ceil(yMin/stepY)*stepY;gy<=yMax;gy+=stepY){
+    ctx.beginPath(); ctx.moveTo(0,py(gy)); ctx.lineTo(W,py(gy)); ctx.stroke();
+    if(gy!==0) ctx.fillText(String(gy),px(0)+8,py(gy)-6);
+  }
+  ctx.strokeStyle=axisC; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(px(0),0); ctx.lineTo(px(0),H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,py(0)); ctx.lineTo(W,py(0)); ctx.stroke();
+  ctx.fillStyle=labelC; ctx.fillText("x",W-26,py(0)-10); ctx.fillText("y",px(0)+10,26);
+  ctx.strokeStyle=lineC; ctx.lineWidth=3.4; ctx.lineJoin="round";
+  ctx.beginPath();
+  var pen=false, prevY=null;
+  for(var j=0;j<=600;j++){
+    var xx=xMin+(xMax-xMin)*j/600, yy;
+    try{ yy=evalNode(node,{x:xx}); }catch(e){ yy=NaN; }
+    if(!isFinite(yy) || yy<yMin-(yMax-yMin) || yy>yMax+(yMax-yMin) ||
+       (prevY!==null && Math.abs(yy-prevY)>(yMax-yMin)*1.5)){
+      pen=false; prevY=null; continue;
+    }
+    if(!pen){ ctx.moveTo(px(xx),py(yy)); pen=true; }
+    else ctx.lineTo(px(xx),py(yy));
+    prevY=yy;
+  }
+  ctx.stroke();
+}
+
+function botMessageEl(data){
+  var wrap=document.createElement("div"); wrap.className="msg-bot";
+  var body=document.createElement("div"); body.className="bot-body";
+  var html="";
+  if(data.intro) html+="<p>"+data.intro+"</p>";
+  if(data.steps && data.steps.length){
+    html+='<ol class="steps">';
+    data.steps.forEach(function(s){ html+="<li>"+s+"</li>"; });
+    html+="</ol>";
+  }
+  if(data.plot) html+='<div class="plot-wrap"><canvas role="img" aria-label="Graph of y = '+esc(data.plot)+'"></canvas></div>';
+  if(data.answer)
+    html+='<div class="answer-box"><div class="label">Answer</div><div class="value">'+esc(data.answer)+"</div></div>";
+  body.innerHTML=html;
+  if(data.plot){
+    var canvas=body.querySelector("canvas");
+    requestAnimationFrame(function(){ drawPlot(canvas,data.plot); });
+  }
+  var actions=document.createElement("div"); actions.className="msg-actions";
+  var copyBtn=document.createElement("button"); copyBtn.type="button";
+  copyBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> Copy answer';
+  copyBtn.addEventListener("click",function(){
+    var plain=(data.answer||"").trim();
+    function done(){ toast("Answer copied"); }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(plain).then(done,function(){ toast(plain); });
+    else toast(plain);
+  });
+  actions.appendChild(copyBtn);
+  body.appendChild(actions);
+  wrap.innerHTML='<div class="bot-mark" aria-hidden="true">∑</div>';
+  wrap.appendChild(body);
+  return wrap;
+}
+function userMessageEl(text){
+  var wrap=document.createElement("div"); wrap.className="msg-user";
+  var b=document.createElement("div"); b.className="bubble"; b.textContent=text;
+  wrap.appendChild(b);
+  return wrap;
+}
+function renderMessages(){
+  messagesEl.innerHTML="";
+  var has=current && current.messages.length;
+  emptyEl.style.display=has?"none":"";
+  if(!has) return;
+  current.messages.forEach(function(m){
+    messagesEl.appendChild(m.role==="user"?userMessageEl(m.text):botMessageEl(m.data));
+  });
+  scrollToBottom();
+}
+function ensureSession(firstText){
+  if(!current){
+    current={id:++sessionSeq,title:firstText.slice(0,60),messages:[]};
+    sessions.push(current);
+  }
+  return current;
+}
+function openSession(s){ current=s; renderMessages(); renderHistory($("searchInput").value); }
+function newChat(){
+  current=null;
+  renderMessages(); renderHistory($("searchInput").value);
+  inputEl.focus();
+}
+
+var answering=false;
+function send(text){
+  text=(text||"").trim();
+  if(!text || answering) return;
+  answering=true;
+  var session=ensureSession(text);
+  session.messages.push({role:"user",text:text});
+  renderMessages(); renderHistory($("searchInput").value);
+
+  var typing=document.createElement("div");
+  typing.className="msg-bot";
+  typing.innerHTML='<div class="bot-mark" aria-hidden="true">∑</div><div class="bot-body"><div class="typing" aria-label="Mathxity is working it out"><i></i><i></i><i></i></div></div>';
+  messagesEl.appendChild(typing);
+  scrollToBottom();
+
+  var data=answerQuestion(text);
+  var reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(function(){
+    typing.remove();
+    session.messages.push({role:"bot",data:data});
+    messagesEl.appendChild(botMessageEl(data));
+    answering=false;
+    scrollToBottom();
+  }, reduced?60:650);
+}
+
+/* composer */
+function autoGrow(){
+  inputEl.style.height="auto";
+  inputEl.style.height=Math.min(inputEl.scrollHeight,180)+"px";
+  sendBtn.disabled=!inputEl.value.trim();
+}
+inputEl.addEventListener("input",autoGrow);
+inputEl.addEventListener("keydown",function(e){
+  if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); $("composerForm").requestSubmit(); }
+});
+$("composerForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var v=inputEl.value;
+  inputEl.value=""; autoGrow(); hideSymbols();
+  send(v);
+  inputEl.focus();
+});
+
+/* symbol pad */
+var SYMBOLS=["x","x²","x³","√","π","÷","×","−","^","(",")","=","≤","≥","∞","θ","%","!","/","∫",
+             {label:"derivative of ",wide:true},{label:"integral of ",wide:true},
+             {label:"solve ",wide:true},{label:"plot y = ",wide:true}];
+function renderSymbols(){
+  var grid=$("symbolGrid"); grid.innerHTML="";
+  SYMBOLS.forEach(function(s){
+    var b=document.createElement("button"); b.type="button";
+    if(typeof s==="string"){ b.textContent=s; b.dataset.insert=s; }
+    else{ b.textContent=s.label.trim(); b.dataset.insert=s.label; b.className="wide"; }
+    b.addEventListener("click",function(){
+      var start=inputEl.selectionStart||inputEl.value.length;
+      var end=inputEl.selectionEnd||inputEl.value.length;
+      inputEl.value=inputEl.value.slice(0,start)+b.dataset.insert+inputEl.value.slice(end);
+      var pos=start+b.dataset.insert.length;
+      inputEl.focus(); inputEl.setSelectionRange(pos,pos);
+      autoGrow();
+    });
+    grid.appendChild(b);
+  });
+}
+function hideSymbols(){ $("symbolPad").hidden=true; $("plusBtn").setAttribute("aria-expanded","false"); }
+$("plusBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  var pad=$("symbolPad");
+  pad.hidden=!pad.hidden;
+  $("plusBtn").setAttribute("aria-expanded",String(!pad.hidden));
+});
+document.addEventListener("click",function(e){
+  if(!$("symbolPad").hidden && !$("symbolPad").contains(e.target)) hideSymbols();
+  if(!$("modelMenu").hidden && !$("modelMenu").contains(e.target) && e.target!==$("modelBtn") && !$("modelBtn").contains(e.target))
+    toggleModelMenu(false);
+});
+
+/* voice */
+$("micBtn").addEventListener("click",function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("Voice input isn't available in this browser — type your question instead."); return; }
+  var rec=new SR(); rec.lang="en-US"; rec.interimResults=false;
+  toast("Listening… ask your maths question");
+  rec.onresult=function(ev){
+    inputEl.value=ev.results[0][0].transcript; autoGrow(); inputEl.focus();
+  };
+  rec.onerror=function(){ toast("Couldn't hear that — try typing instead."); };
+  rec.start();
+});
+
+/* model / mode menu */
+function toggleModelMenu(show){
+  var menu=$("modelMenu");
+  menu.hidden = show!==undefined ? !show : !menu.hidden;
+  $("modelBtn").setAttribute("aria-expanded",String(!menu.hidden));
+}
+$("modelBtn").addEventListener("click",function(e){ e.stopPropagation(); toggleModelMenu(); });
+document.querySelectorAll(".model-opt").forEach(function(opt){
+  opt.addEventListener("click",function(){
+    MODE=opt.dataset.mode;
+    document.querySelectorAll(".model-opt").forEach(function(o){
+      o.setAttribute("aria-checked",String(o===opt));
+    });
+    $("modeLabel").textContent="· "+(MODE==="steps"?"Step-by-step":MODE==="quick"?"Quick answer":"Explain simply");
+    toggleModelMenu(false);
+    toast(MODE==="quick"?"Quick answers on — just the result."
+        :MODE==="simple"?"Simple explanations on."
+        :"Step-by-step working on.");
+    inputEl.focus();
+  });
+});
+
+/* sidebar */
+function closeSidebar(){
+  $("sidebar").classList.remove("open");
+  $("overlay").classList.remove("show");
+}
+$("menuBtn").addEventListener("click",function(){
+  $("sidebar").classList.add("open");
+  $("overlay").classList.add("show");
+});
+$("overlay").addEventListener("click",closeSidebar);
+$("newChatBtn").addEventListener("click",function(){ newChat(); closeSidebar(); });
+$("newChatTop").addEventListener("click",newChat);
+$("searchInput").addEventListener("input",function(){ renderHistory(this.value); });
+$("accountBtn").addEventListener("click",function(){
+  toast("Mathxity Free — unlimited maths questions, right in your browser.");
+});
+
+renderSuggestions();
+renderSymbols();
+renderHistory("");
+autoGrow();
+</script>
+</body>
+</html>
