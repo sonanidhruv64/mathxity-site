@@ -2,7 +2,7 @@
 // Requires env var GEMINI_API_KEY (set in Vercel project settings, never in code).
 // Optional env var GEMINI_MODEL overrides the default model.
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MAX_MESSAGE_CHARS = 8000;
 const MAX_HISTORY_ITEMS = 12;
 const MAX_IMAGE_BASE64_CHARS = 5_500_000; // ~4 MB image; Vercel body limit is ~4.5 MB total
