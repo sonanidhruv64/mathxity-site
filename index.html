@@ -2850,10 +2850,10 @@ function usage(){ var u=loadJSON("mathxity-usage",{});
   return u; }
 function renderUsage(){
   var u=usage(), left=Math.max(0,DAILY_LIMIT-u.count), el=$("usagePill");
-  if(el){ el.textContent=left+" left today"; el.classList.toggle("low",left<=5);
+  if(el){ el.textContent=(sbUser&&sbUser.email==="sonanidhruv64@gmail.com")?"Premium ∞":left+" left today"; el.classList.toggle("low",left<=5);
     el.title="Free plan: "+DAILY_LIMIT+" AI questions/day ("+ADVANCED_DAILY_LIMIT+" Advanced). Built-in solver still works after that."; }
 }
-function consumeUsage(){
+function consumeUsage(){ if(window.__premium||(sbUser&&sbUser.email==="sonanidhruv64@gmail.com")) return true;
   var u=usage(), adv=(SETTINGS.mode==="advanced");
   if(u.count>=DAILY_LIMIT){ toast("Daily free limit reached ("+DAILY_LIMIT+"/day). Built-in solver answering; AI resets tomorrow."); renderUsage(); return false; }
   if(adv && u.advanced>=ADVANCED_DAILY_LIMIT){ toast("Advanced daily limit reached ("+ADVANCED_DAILY_LIMIT+"/day) — switch mode or try tomorrow."); return false; }
