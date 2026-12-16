@@ -274,7 +274,7 @@
   .answer-box .value{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:17px;font-weight:600;word-break:break-word}
   .plot-wrap{margin:6px 0 10px;border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--card)}
   .plot-wrap canvas{width:100%;height:auto;display:block}
-  .formula-box{margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:10px;background:var(--card);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
+  .formula-box{margin:0 0 14px;padding:14px 16px;line-height:1.7;font-size:17px;overflow-x:auto;border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:10px;background:var(--card);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
   .formula-box .label{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
   .steps li.playing{background:rgba(30,144,232,.12);border-radius:10px}
   .latex-math{overflow-wrap:anywhere}
@@ -983,7 +983,9 @@ function syncSettingsUI(){
 }
 /* ---- LaTeX: render $...$ / $$...$$ / \(...\) / \[...\] with KaTeX ---- */
 function richText(s){
-  var text=String(s==null?"":s), out="", last=0;
+  var text=String(s==null?"":s);
+  if(!/\$/.test(text)&&/\\(frac|sqrt|pm|times|div|pi|le|ge|ne)/.test(text)) text="$"+text+"$";
+  var out="", last=0;
   var re=/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g, m;
   while((m=re.exec(text))){
     out+=esc(text.slice(last,m.index));
