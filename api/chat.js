@@ -32,7 +32,7 @@ const SYSTEM_INSTRUCTION = [
   "formula: ONLY $...$ LaTeX, short readable, one formula. Steps: plain English first, then $...$ math, max 6 steps. The key formula or method, using LaTeX inline maths like $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ where helpful, or empty string if none.",
   "In problem, steps, finalAnswer and quiz, wrap maths expressions in $...$ LaTeX (display maths \\[...\\] sparingly) so the chat can render them beautifully; keep surrounding words plain English. Escape literal dollar amounts as \\$ or write USD.",
   "latex: empty string always (generated locally).",
-  "steps: 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
+  "steps: format like Given, Step 1 bold title, centered $$equation$$, bullets. 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
   "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. For any function/quadratic/linear/calculus curve, ALWAYS include graph even if not asked. Follow-up: if user says explain more/not understand, use history, simpler analogy, smaller steps, check question.",
   "quiz: one short follow-up practice question with its answer {question, answer}, or null in quick mode.",
