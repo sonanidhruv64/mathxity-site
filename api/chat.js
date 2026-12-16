@@ -7,7 +7,7 @@ const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 // A different model often has separate free-tier capacity / demand.
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const PRO_MODEL = "gemini-3.8-flash"; // Advanced/hard mode only (paid flag)
-const MAX_UPSTREAM_ATTEMPTS = 4; // primary, retry, then cheaper fallbacks
+const MAX_UPSTREAM_ATTEMPTS = 2; // primary, retry, then cheaper fallbacks
 const MAX_MESSAGE_CHARS = 8000;
 const MAX_HISTORY_ITEMS = 12;
 const MAX_IMAGE_BASE64_CHARS = 5_500_000; // ~4 MB image; Vercel body limit is ~4.5 MB total
@@ -31,7 +31,7 @@ const SYSTEM_INSTRUCTION = [
   "problem: restate the problem in one short line (for photo/PDF, what you read).",
   "formula: ONLY $...$ LaTeX, short readable, one formula. Steps: plain English first, then $...$ math, max 6 steps. The key formula or method, using LaTeX inline maths like $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ where helpful, or empty string if none.",
   "In problem, steps, finalAnswer and quiz, wrap maths expressions in $...$ LaTeX (display maths \\[...\\] sparingly) so the chat can render them beautifully; keep surrounding words plain English. Escape literal dollar amounts as \\$ or write USD.",
-  "latex: SHORT complete compilable LaTeX document (\\documentclass[11pt]{article}, \\usepackage{amsmath,amssymb}, \\begin{document} ... \\end{document}) presenting Problem, Formula (if any), numbered Steps, Answer, and Try-this quiz (if any), mirroring the other fields. Use only standard packages amsmath/amssymb/geometry/hyperref; no \\input, \\include, \\write18, external files or images. This is exported as .tex and opened in Overleaf.",
+  "latex: empty string always (generated locally).",
   "steps: 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
   "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. For any function/quadratic/linear/calculus curve, ALWAYS include graph even if not asked. Follow-up: if user says explain more/not understand, use history, simpler analogy, smaller steps, check question.",
