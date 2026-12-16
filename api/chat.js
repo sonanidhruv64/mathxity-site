@@ -2,11 +2,11 @@
 // Requires env var GEMINI_API_KEY (set in Vercel project settings, never in code).
 // Optional env var GEMINI_MODEL overrides the default model.
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 // Tried once if the primary model keeps returning 429/503 (or is not found).
 // A different model often has separate free-tier capacity / demand.
-const FALLBACK_MODEL = "gemini-2.5-flash-lite";
-const PRO_MODEL = "gemini-2.5-pro"; // Advanced/hard mode only (paid flag)
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const PRO_MODEL = "gemini-3.8-flash"; // Advanced/hard mode only (paid flag)
 const MAX_UPSTREAM_ATTEMPTS = 4; // primary, retry, then cheaper fallbacks
 const MAX_MESSAGE_CHARS = 8000;
 const MAX_HISTORY_ITEMS = 12;
@@ -390,7 +390,7 @@ module.exports = async (req, res) => {
       const raw = extractAnswer(result.data);
       if (raw) {
         let structured = null;
-        try { structured = sanitizeStructured(JSON.parse(raw)); } catch (e) { structured = null; }
+        try { const clean=raw.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); const a=clean.indexOf('{'), b=clean.lastIndexOf('}'); structured = sanitizeStructured(JSON.parse(a>=0?clean.slice(a,b+1):clean)); } catch (e) { structured = null; }
         if (!structured) { // model ignored schema: wrap plain text, never fail the student
           structured = sanitizeStructured({ problem: "", formula: "",
             steps: raw.split(/\n+/).filter(Boolean).slice(0, 10),
