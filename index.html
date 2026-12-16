@@ -762,7 +762,7 @@
                   <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved history &amp; practice problems</li>
                   <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>SAT / ACT math prep</li>
                 </ul>
-                <button type="button" class="pro-btn" data-plan="Pro">Go Pro</button>
+                <button type="button" class="pro-btn" data-plan="Pro">Pro — Coming soon</button>
               </div>
               <div class="price-card">
                 <span class="plan">Family</span>
@@ -815,7 +815,7 @@
       <label for="authEmail">Email</label><input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
       <div class="modal-actions" style="margin-top:10px">
         <input type="password" id="authPassword" autocomplete="current-password" placeholder="Password (8+ chars)">
-        <button type="button" class="primary" id="signUpBtn">Forgot password? Create account</button>
+        <button type="button" class="primary" id="signUpBtn">Create account</button>
         <button type="button" id="signInPwBtn">Sign in</button>
         <button type="button" id="emailLinkBtn">Email link</button>
       </div>
@@ -824,7 +824,7 @@
       <label for="profileName">Name</label><input type="text" id="profileName" autocomplete="name" placeholder="Your name">
       <label for="profileEmail">Email (for your local profile label)</label><input type="email" id="profileEmail" autocomplete="email" placeholder="you@example.com">
       <div class="modal-actions">
-        <button type="button" class="primary" id="profileSaveBtn">Save local profile</button>
+        <button type="button" class="primary" id="profileSaveBtn">Use without account</button>
         <button type="button" id="clerkBtn" hidden>Continue with Clerk</button>
         <button type="button" id="profileSignOutBtn">Sign out / clear profile</button>
         <button type="button" id="signInCloseBtn">Close</button>
@@ -904,7 +904,7 @@
 <script>
 "use strict";
 /* ============================================================
-   Mathxity — a maths chatbot that runs entirely in the browser.
+   Mathxity — a math chatbot that runs entirely in the browser.
    Expression parser + polynomial engine + intent router.
    ============================================================ */
 
@@ -1547,7 +1547,7 @@ function reply(intro, steps, answer, extra){
 }
 function helpReply(){
   return {
-    intro:"I'm Mathxity — I only do maths, but I do it with full working. Try asking me things like:",
+    intro:"I'm Mathxity — I only do math, but I do it with full working. Try asking me things like:",
     steps:[
       mathSpan("solve 2x + 5 = 15") + " or " + mathSpan("x² - 5x + 6 = 0"),
       mathSpan("derivative of x³ + 2x") + " and " + mathSpan("integral of x²"),
@@ -1555,7 +1555,7 @@ function helpReply(){
       mathSpan("plot y = x² - 2x") + " to see a graph",
       mathSpan("area of a circle radius 7") + " or " + mathSpan("hypotenuse 3 and 4")
     ],
-    answer:"Type any maths question below ↓"
+    answer:"Type any math question below ↓"
   };
 }
 function numbersIn(s){
@@ -1645,7 +1645,7 @@ function answerQuestion(raw){
 
   /* greetings / meta */
   if(/^(hi|hello|hey|hii+|yo|namaste|good (morning|afternoon|evening))\b/.test(lower) && lower.length<40)
-    return {intro:"Hi! I'm Mathxity, your maths chatbot. Give me an equation, a calculus question, a percentage — anything with numbers — and I'll work through it step by step.",
+    return {intro:"Hi! I'm Mathxity, your math chatbot. Give me an equation, a calculus question, a percentage — anything with numbers — and I'll work through it step by step.",
       steps:["Try: "+mathSpan("solve x² - 5x + 6 = 0")+" or "+mathSpan("what is 15% of 240")],
       answer:"What shall we solve first?"};
   if(/\b(who are you|what can you do|help|what do you do)\b/.test(lower) && !/\d/.test(lower)) return helpReply();
@@ -2044,7 +2044,7 @@ function answerQuestion(raw){
     }
   }catch(err){
     return {
-      intro:"Hmm, I couldn't quite parse that as maths. I work best with clear expressions — for example:",
+      intro:"Hmm, I couldn't quite parse that as math. I work best with clear expressions — for example:",
       steps:[
         mathSpan("solve 3x - 7 = 2x + 4"),
         mathSpan("derivative of sin(x) + x²"),
@@ -2285,7 +2285,7 @@ function playExplain(body, data, graphCtl){
 
 /* ---- LaTeX / Overleaf export ---- */
 function texEscapeText(t){
-  // Escape plain-text parts, preserve $...$ maths segments as-is.
+  // Escape plain-text parts, preserve $...$ math segments as-is.
   return String(t||"").split(/(\$[^$\n]+?\$|\\\[[\s\S]+?\\\])/g).map(function(part){
     if(/^\$/.test(part)||/^\\\[/.test(part)) return part;
     return part.replace(/\\/g,"\\textbackslash{}")
@@ -2741,7 +2741,7 @@ $("micBtn").addEventListener("click",function(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast("Voice input isn't available in this browser — type your question instead."); return; }
   var rec=new SR(); rec.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; rec.interimResults=false;
-  toast("Listening… ask your maths question");
+  toast("Listening… ask your math question");
   rec.onresult=function(ev){
     inputEl.value=ev.results[0][0].transcript; autoGrow(); inputEl.focus();
   };
@@ -3068,7 +3068,7 @@ function talkListen(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast("Voice conversation isn't available in this browser."); stopTalk(); return; }
   talkRec=new SR(); talkRec.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; talkRec.interimResults=true;
-  talkStatus("🎙️ Listening… ask your maths question (tap 🎙️ to stop)");
+  talkStatus("🎙️ Listening… ask your math question (tap 🎙️ to stop)");
   $("talkBtn").classList.add("listening");
   var finalText="";
   talkRec.onresult=function(ev){
