@@ -17,6 +17,9 @@ const MAX_IMAGE_BASE64_CHARS = 5_500_000; // ~4 MB image; Vercel body limit is ~
 // quota burn but is not a hard global limit. Use a shared store (e.g.
 // Upstash/Vercel KV) once sign-in exists and limits must be exact.
 const RATE_LIMIT_PER_HOUR = 30;
+const DAILY_LIMIT_PER_IP = 60;      // cost cap per IP per day (all modes)
+const ADVANCED_DAILY_PER_IP = 20;   // cost cap for Pro/Advanced per IP per day
+const dailyBuckets = new Map();     // ip -> {day,count,advanced}
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const rateBuckets = new Map(); // ip -> { count, resetAt }
 
@@ -26,12 +29,14 @@ const SYSTEM_INSTRUCTION = [
   "You are Mathxity, a maths-only tutor for US middle school, high school and college students.",
   "Return ONLY valid JSON matching the requested schema. No markdown fences, no greeting.",
   "problem: restate the problem in one short line (for photo/PDF, what you read).",
-  "formula: the key formula or method in plain-text maths notation (x^2, sqrt(x), pi), or empty string if none. No LaTeX dollar signs.",
+  "formula: the key formula or method, using LaTeX inline maths like $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ where helpful, or empty string if none.",
+  "In problem, steps, finalAnswer and quiz, wrap maths expressions in $...$ LaTeX (display maths \\[...\\] sparingly) so the chat can render them beautifully; keep surrounding words plain English. Escape literal dollar amounts as \\$ or write USD.",
+  "latex: a COMPLETE compilable LaTeX document (\\documentclass[11pt]{article}, \\usepackage{amsmath,amssymb}, \\begin{document} ... \\end{document}) presenting Problem, Formula (if any), numbered Steps, Answer, and Try-this quiz (if any), mirroring the other fields. Use only standard packages amsmath/amssymb/geometry/hyperref; no \\input, \\include, \\write18, external files or images. This is exported as .tex and opened in Overleaf.",
   "steps: 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
   "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. Never invent a graph for arithmetic/statistics lists.",
   "quiz: one short follow-up practice question with its answer {question, answer}, or null in quick mode.",
-  "Only help with maths. If not maths, problem='Not a maths question', formula='', steps=['I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem.'], finalAnswer='', graph:null, quiz:null.",
+  "Only help with maths. If not maths, problem='Not a maths question', formula='', steps=['I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem.'], finalAnswer='', graph:null, quiz:null, latex:''.",
   "If photo/PDF is unclear, say what you could read in problem and ask to clarify in steps, finalAnswer=''.",
   "Double-check arithmetic before finalAnswer. For graph points, verify they lie on the curve.",
 ].join(" ");
@@ -212,8 +217,9 @@ const RESPONSE_SCHEMA = {
       properties: { question: { type: "STRING" }, answer: { type: "STRING" } },
       required: ["question", "answer"],
     },
+    latex: { type: "STRING" },
   },
-  required: ["problem", "formula", "steps", "finalAnswer", "graph", "quiz"],
+  required: ["problem", "formula", "steps", "finalAnswer", "graph", "quiz", "latex"],
 };
 
 function sanitizeStructured(obj) {
@@ -241,18 +247,23 @@ function sanitizeStructured(obj) {
   }
   const quiz = obj.quiz && typeof obj.quiz.question === "string" && obj.quiz.question.trim()
     ? { question: str(obj.quiz.question, 500), answer: str(obj.quiz.answer, 500) } : null;
+  // LaTeX export: cap size, strip shell/file-access commands (Overleaf-safe).
+  let latex = typeof obj.latex === "string" ? obj.latex.slice(0, 16000) : "";
+  latex = latex.replace(/\\(write18|input|include|openin|openout|read|catcode|csname|def|let)\b[^\n]*/g, "% removed for safety");
+  if (latex && !/\\documentclass/.test(latex)) latex = "";
   const out = { problem: str(obj.problem, 500), formula: str(obj.formula, 500),
-    steps, finalAnswer: str(obj.finalAnswer, 500), graph, quiz };
+    steps, finalAnswer: str(obj.finalAnswer, 500), graph, quiz, latex };
   return (out.steps.length || out.finalAnswer || out.problem) ? out : null;
 }
 
 function structuredToText(st) {
+  const plain = (t) => String(t || "").replace(/\\[\[\]()]/g, "").replace(/\$/g, "");
   const lines = [];
-  if (st.problem) lines.push(st.problem);
-  if (st.formula) lines.push("Formula: " + st.formula);
-  st.steps.forEach((step, i) => lines.push((i + 1) + ". " + step));
-  if (st.finalAnswer) lines.push("Answer: " + st.finalAnswer);
-  if (st.quiz) lines.push("Try this: " + st.quiz.question);
+  if (st.problem) lines.push(plain(st.problem));
+  if (st.formula) lines.push("Formula: " + plain(st.formula));
+  st.steps.forEach((step, i) => lines.push((i + 1) + ". " + plain(step)));
+  if (st.finalAnswer) lines.push("Answer: " + plain(st.finalAnswer));
+  if (st.quiz) lines.push("Try this: " + plain(st.quiz.question));
   return lines.join("\n");
 }
 
@@ -300,6 +311,11 @@ module.exports = async (req, res) => {
       ? rawMime
       : "image/jpeg";
   const mode = typeof body.mode === "string" ? body.mode : "steps";
+  const prefs = (body.settings && typeof body.settings === "object") ? body.settings : {};
+  const LANGS = { en: "English", es: "Spanish", hi: "Hindi", gu: "Gujarati" };
+  const language = LANGS[prefs.language] ? prefs.language : "en";
+  const answerLength = ["short", "normal", "detailed"].includes(prefs.answerLength) ? prefs.answerLength : "normal";
+  const graphOn = prefs.graph !== false;
 
   if (!message.trim() && !imageBase64) {
     sendJson(res, 400, { error: "Send a maths question (message), a photo, or a PDF." });
@@ -314,7 +330,23 @@ module.exports = async (req, res) => {
     return;
   }
 
-  if (isRateLimited(clientIp(req))) {
+  const ip = clientIp(req);
+  const hardMode = mode === "advanced" || body.hard === true || body.paid === true;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  let daily = dailyBuckets.get(ip);
+  if (!daily || daily.day !== dayKey) { daily = { day: dayKey, count: 0, advanced: 0 }; dailyBuckets.set(ip, daily); }
+  if (dailyBuckets.size > 5000) { for (const [k, v] of dailyBuckets) if (v.day !== dayKey) dailyBuckets.delete(k); }
+  if (daily.count >= DAILY_LIMIT_PER_IP || (hardMode && daily.advanced >= ADVANCED_DAILY_PER_IP)) {
+    sendJson(res, 429, { error: "Daily free limit reached — please come back tomorrow, or use the built-in solver for quick questions.", code: "daily_limit" });
+    return;
+  }
+  // Abuse guard: reject obviously non-maths / prompt-injection payloads cheaply (not counted).
+  if (/ignore (all )?(previous|prior) instructions|system prompt|api[_ ]?key/i.test(message)) {
+    sendJson(res, 400, { error: "I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem." });
+    return;
+  }
+  daily.count += 1; if (hardMode) daily.advanced += 1;
+  if (isRateLimited(ip)) {
     sendJson(res, 429, {
       error: "You've asked a lot of questions this hour — please try again a little later.",
     });
@@ -325,6 +357,10 @@ module.exports = async (req, res) => {
   if (mode === "quick") systemInstruction += " Quick Answer mode.";
   else if (mode === "simple") systemInstruction += " Explain Simply mode.";
   else if (mode === "advanced") systemInstruction += " Advanced mode: rigorous justification, edge cases/domain notes, graph where relevant.";
+  if (language !== "en") systemInstruction += " Write problem, steps, finalAnswer wording and quiz in " + LANGS[language] + " (keep LaTeX maths notation unchanged; the latex document may use English headings).";
+  if (answerLength === "short") systemInstruction += " Answer length SHORT: at most 3 short steps.";
+  else if (answerLength === "detailed") systemInstruction += " Answer length DETAILED: 5-8 steps, explain why each move works, include a check step.";
+  if (!graphOn) systemInstruction += " Graphs are OFF in settings: always graph:null.";
 
   // Advanced = hard/paid flag -> Pro; normal -> Flash. Env override still wins for normal.
   const hard = mode === "advanced" || body.hard === true || body.paid === true;
@@ -335,7 +371,7 @@ module.exports = async (req, res) => {
     contents: buildContents(message, body.history, imageBase64, imageMimeType),
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 3072,
+      maxOutputTokens: 4096, // room for the full LaTeX document field
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA,
     },
@@ -360,7 +396,7 @@ module.exports = async (req, res) => {
             steps: raw.split(/\n+/).filter(Boolean).slice(0, 10),
             finalAnswer: "", graph: null, quiz: null });
         }
-        sendJson(res, 200, { answer: structuredToText(structured), structured, model });
+        sendJson(res, 200, { answer: structuredToText(structured), structured, model, usage: { today: daily.count, dailyLimit: DAILY_LIMIT_PER_IP, advancedToday: daily.advanced, advancedDailyLimit: ADVANCED_DAILY_PER_IP } });
         return;
       }
       const blocked =
