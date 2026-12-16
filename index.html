@@ -3229,7 +3229,7 @@ function sbSyncSession(s){
         .select("id").single().then(function(r){
           if(r.error) throw r.error; s.cloudId=r.data.id; return s.cloudId; });
   return chatP.then(function(chatId){
-    return sb.from("messages").delete().eq("chat_id",chatId).then(function(r){
+    if(!chatId||chatId==="undefined") return Promise.resolve(); return sb.from("messages").delete().eq("chat_id",chatId).then(function(r){
       if(r.error) throw r.error;
       var rows=s.messages.slice(-60).map(function(m){
         return {chat_id:chatId,user_id:sbUser.id,role:m.role==="user"?"user":"assistant",
