@@ -815,7 +815,7 @@
       <label for="authEmail">Email</label><input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
       <div class="modal-actions" style="margin-top:10px">
         <input type="password" id="authPassword" autocomplete="current-password" placeholder="Password (8+ chars)">
-        <button type="button" class="primary" id="signUpBtn">Create account</button>
+        <button type="button" class="primary" id="signUpBtn">Forgot password? Create account</button>
         <button type="button" id="signInPwBtn">Sign in</button>
         <button type="button" id="emailLinkBtn">Email link</button>
       </div>
@@ -1731,7 +1731,7 @@ function answerQuestion(raw){
       if(!iRes)
         return reply("I couldn't find a closed-form antiderivative for "+mathSpan(astStr(simplify(iNode)))+" with my current rules.",
           ["I handle polynomials, sin, cos, exp, 1/x and √x. Try a definite integral instead — e.g. "+mathSpan("integral of "+iExpr+" from 0 to 1")+" — and I'll compute the area numerically."],
-          "No closed form found");
+          "AI limit reached — resets tomorrow");
       var iSteps=["Reverse the power rule: "+mathSpan("∫xⁿ dx = xⁿ⁺¹/(n+1) + C")+"."];
       var iPoly=polyFrom(iNode,"x");
       if(iPoly){
@@ -2770,7 +2770,7 @@ $("signInBtn").addEventListener("click",openSignIn);
 document.querySelectorAll(".pro-btn").forEach(function(b){
   b.addEventListener("click",function(){
     if(b.dataset.plan==="Free"){ scrollEl.scrollTo({top:0,behavior:"smooth"}); inputEl.focus(); }
-    else toast(b.dataset.plan+" is launching soon — everything is free while we build it.");
+    else toast(b.dataset.plan+" is launching soon — Pro coming soon while we build it.");
   });
 });
 $("mathInputBtn").addEventListener("click",function(e){
