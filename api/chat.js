@@ -2,11 +2,12 @@
 // Requires env var GEMINI_API_KEY (set in Vercel project settings, never in code).
 // Optional env var GEMINI_MODEL overrides the default model.
 
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_MODEL = "gemini-2.5-flash";
 // Tried once if the primary model keeps returning 429/503 (or is not found).
 // A different model often has separate free-tier capacity / demand.
-const FALLBACK_MODEL = "gemini-flash-lite-latest";
-const MAX_UPSTREAM_ATTEMPTS = 3; // total, including the fallback-model attempt
+const FALLBACK_MODEL = "gemini-2.5-flash-lite";
+const PRO_MODEL = "gemini-2.5-pro"; // Advanced/hard mode only (paid flag)
+const MAX_UPSTREAM_ATTEMPTS = 4; // primary, retry, then cheaper fallbacks
 const MAX_MESSAGE_CHARS = 8000;
 const MAX_HISTORY_ITEMS = 12;
 const MAX_IMAGE_BASE64_CHARS = 5_500_000; // ~4 MB image; Vercel body limit is ~4.5 MB total
@@ -23,13 +24,16 @@ const BUSY_ERROR = "Mathxity is busy right now — please try again in a minute.
 
 const SYSTEM_INSTRUCTION = [
   "You are Mathxity, a maths-only tutor for US middle school, high school and college students.",
-  "No greeting or intro. Go straight to numbered steps showing the working and why, then a final line starting with 'Answer:' giving the result. Keep it concise.",
-  "For a photo, restate the problem in one short line, then solve it the same way.",
-  "Use plain-text maths notation (x^2, sqrt(x), pi) — no LaTeX dollar signs.",
-  "Only help with maths (arithmetic, algebra, geometry, trigonometry, calculus, statistics, probability, maths word problems).",
-  "If the question is not about maths, politely decline in one or two sentences and invite a maths question instead. Do not answer non-maths questions.",
-  "If the problem is unclear or unreadable, say what you could read and ask the student to clarify or retake the photo.",
-  "Double-check arithmetic before the final answer.",
+  "Return ONLY valid JSON matching the requested schema. No markdown fences, no greeting.",
+  "problem: restate the problem in one short line (for photo/PDF, what you read).",
+  "formula: the key formula or method in plain-text maths notation (x^2, sqrt(x), pi), or empty string if none. No LaTeX dollar signs.",
+  "steps: 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
+  "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
+  "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. Never invent a graph for arithmetic/statistics lists.",
+  "quiz: one short follow-up practice question with its answer {question, answer}, or null in quick mode.",
+  "Only help with maths. If not maths, problem='Not a maths question', formula='', steps=['I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem.'], finalAnswer='', graph:null, quiz:null.",
+  "If photo/PDF is unclear, say what you could read in problem and ask to clarify in steps, finalAnswer=''.",
+  "Double-check arithmetic before finalAnswer. For graph points, verify they lie on the curve.",
 ].join(" ");
 
 function sendJson(res, status, obj) {
@@ -94,7 +98,7 @@ async function parseJsonBody(req) {
   return raw.trim() ? JSON.parse(raw) : {};
 }
 
-function buildContents(message, history, imageBase64, imageMimeType) {
+function buildContents(message, history, imageBase64, imageMimeType) { // image* also carries PDF (application/pdf)
   const contents = [];
   if (Array.isArray(history)) {
     for (const item of history.slice(-MAX_HISTORY_ITEMS)) {
@@ -118,7 +122,7 @@ function buildContents(message, history, imageBase64, imageMimeType) {
   parts.push({
     text: message && message.trim()
       ? message.trim()
-      : "Please read the maths problem in this photo and solve it step by step.",
+      : "Please read the maths problem in this photo/PDF and solve it step by step.",
   });
   contents.push({ role: "user", parts });
   return contents;
@@ -184,6 +188,74 @@ function extractAnswer(data) {
     .trim();
 }
 
+
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    problem: { type: "STRING" },
+    formula: { type: "STRING" },
+    steps: { type: "ARRAY", items: { type: "STRING" } },
+    finalAnswer: { type: "STRING" },
+    graph: {
+      type: "OBJECT", nullable: true,
+      properties: {
+        expression: { type: "STRING" },
+        xmin: { type: "NUMBER" }, xmax: { type: "NUMBER" },
+        points: { type: "ARRAY", items: { type: "OBJECT", properties: {
+          x: { type: "NUMBER" }, y: { type: "NUMBER" }, label: { type: "STRING" } },
+          required: ["x", "y"] } },
+      },
+      required: ["expression"],
+    },
+    quiz: {
+      type: "OBJECT", nullable: true,
+      properties: { question: { type: "STRING" }, answer: { type: "STRING" } },
+      required: ["question", "answer"],
+    },
+  },
+  required: ["problem", "formula", "steps", "finalAnswer", "graph", "quiz"],
+};
+
+function sanitizeStructured(obj) {
+  if (!obj || typeof obj !== "object") return null;
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n || 2000) : "");
+  const steps = Array.isArray(obj.steps)
+    ? obj.steps.filter((x) => typeof x === "string" && x.trim()).slice(0, 10).map((x) => x.slice(0, 1200))
+    : [];
+  let graph = null;
+  if (obj.graph && typeof obj.graph.expression === "string" && obj.graph.expression.trim()) {
+    const expr = obj.graph.expression.trim().slice(0, 200);
+    // Expression is evaluated client-side by Mathxity's own parser (no eval);
+    // still reject anything outside maths characters.
+    if (/^[0-9xX+\-*/^().,\s_a-zA-Z]+$/.test(expr) && !/(__|constructor|prototype)/i.test(expr)) {
+      const num = (v, d) => (Number.isFinite(Number(v)) ? Math.max(-1000, Math.min(1000, Number(v))) : d);
+      graph = {
+        expression: expr,
+        xmin: num(obj.graph.xmin, -10), xmax: num(obj.graph.xmax, 10),
+        points: Array.isArray(obj.graph.points) ? obj.graph.points.slice(0, 8)
+          .filter((pt) => pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y)))
+          .map((pt) => ({ x: Number(pt.x), y: Number(pt.y), label: str(pt.label, 60) })) : [],
+      };
+      if (graph.xmax <= graph.xmin) { graph.xmin = -10; graph.xmax = 10; }
+    }
+  }
+  const quiz = obj.quiz && typeof obj.quiz.question === "string" && obj.quiz.question.trim()
+    ? { question: str(obj.quiz.question, 500), answer: str(obj.quiz.answer, 500) } : null;
+  const out = { problem: str(obj.problem, 500), formula: str(obj.formula, 500),
+    steps, finalAnswer: str(obj.finalAnswer, 500), graph, quiz };
+  return (out.steps.length || out.finalAnswer || out.problem) ? out : null;
+}
+
+function structuredToText(st) {
+  const lines = [];
+  if (st.problem) lines.push(st.problem);
+  if (st.formula) lines.push("Formula: " + st.formula);
+  st.steps.forEach((step, i) => lines.push((i + 1) + ". " + step));
+  if (st.finalAnswer) lines.push("Answer: " + st.finalAnswer);
+  if (st.quiz) lines.push("Try this: " + st.quiz.question);
+  return lines.join("\n");
+}
+
 module.exports = async (req, res) => {
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
@@ -210,22 +282,27 @@ module.exports = async (req, res) => {
     const tooLarge = err && /too large/i.test(err.message || "");
     sendJson(res, tooLarge ? 413 : 400, {
       error: tooLarge
-        ? "That photo is too large. Please use a smaller image."
+        ? "That file is too large. Please use a smaller photo/PDF (under ~4 MB)."
         : "Invalid request body. Expected JSON.",
     });
     return;
   }
 
   const message = typeof body.message === "string" ? body.message : "";
-  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
+  // Photo (image/*) or PDF (application/pdf) upload, read natively by Gemini.
+  const imageBase64 = typeof body.fileBase64 === "string" && body.fileBase64
+    ? body.fileBase64
+    : (typeof body.imageBase64 === "string" ? body.imageBase64 : "");
+  const rawMime = typeof body.fileMimeType === "string" && body.fileMimeType
+    ? body.fileMimeType : body.imageMimeType;
   const imageMimeType =
-    typeof body.imageMimeType === "string" && /^image\/(jpeg|png|webp|heic|heif)$/.test(body.imageMimeType)
-      ? body.imageMimeType
+    typeof rawMime === "string" && /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(rawMime)
+      ? rawMime
       : "image/jpeg";
   const mode = typeof body.mode === "string" ? body.mode : "steps";
 
   if (!message.trim() && !imageBase64) {
-    sendJson(res, 400, { error: "Send a maths question (message) or a photo (imageBase64)." });
+    sendJson(res, 400, { error: "Send a maths question (message), a photo, or a PDF." });
     return;
   }
   if (message.length > MAX_MESSAGE_CHARS) {
@@ -233,7 +310,7 @@ module.exports = async (req, res) => {
     return;
   }
   if (imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
-    sendJson(res, 413, { error: "That photo is too large. Please use a smaller image." });
+    sendJson(res, 413, { error: "That file is too large. Please use a smaller photo/PDF (under ~4 MB)." });
     return;
   }
 
@@ -245,19 +322,22 @@ module.exports = async (req, res) => {
   }
 
   let systemInstruction = SYSTEM_INSTRUCTION;
-  if (mode === "quick") {
-    systemInstruction += " Quick Answer mode: 1-3 short steps, then the final answer.";
-  } else if (mode === "simple") {
-    systemInstruction += " Explain Simply mode: extra-simple words and a real-life analogy where helpful.";
-  }
+  if (mode === "quick") systemInstruction += " Quick Answer mode.";
+  else if (mode === "simple") systemInstruction += " Explain Simply mode.";
+  else if (mode === "advanced") systemInstruction += " Advanced mode: rigorous justification, edge cases/domain notes, graph where relevant.";
 
-  const primaryModel = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  // Advanced = hard/paid flag -> Pro; normal -> Flash. Env override still wins for normal.
+  const hard = mode === "advanced" || body.hard === true || body.paid === true;
+  const primaryModel = hard ? (process.env.GEMINI_PRO_MODEL || PRO_MODEL)
+    : (process.env.GEMINI_MODEL || DEFAULT_MODEL);
   const payload = {
     systemInstruction: { parts: [{ text: systemInstruction }] },
     contents: buildContents(message, body.history, imageBase64, imageMimeType),
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 3072,
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA,
     },
   };
 
@@ -271,9 +351,16 @@ module.exports = async (req, res) => {
     lastStatus = result.status;
 
     if (result.ok) {
-      const answer = extractAnswer(result.data);
-      if (answer) {
-        sendJson(res, 200, { answer });
+      const raw = extractAnswer(result.data);
+      if (raw) {
+        let structured = null;
+        try { structured = sanitizeStructured(JSON.parse(raw)); } catch (e) { structured = null; }
+        if (!structured) { // model ignored schema: wrap plain text, never fail the student
+          structured = sanitizeStructured({ problem: "", formula: "",
+            steps: raw.split(/\n+/).filter(Boolean).slice(0, 10),
+            finalAnswer: "", graph: null, quiz: null });
+        }
+        sendJson(res, 200, { answer: structuredToText(structured), structured, model });
         return;
       }
       const blocked =
@@ -287,7 +374,7 @@ module.exports = async (req, res) => {
       // Empty answer with no block reason: treat like a transient failure.
       if (attempt === MAX_UPSTREAM_ATTEMPTS) break;
     } else if (result.status === 404 && model !== FALLBACK_MODEL) {
-      model = FALLBACK_MODEL;
+      model = model === PRO_MODEL ? DEFAULT_MODEL : FALLBACK_MODEL;
       continue;
     } else if (!isRetryableStatus(result.status) && result.status !== 0) {
       break;
@@ -301,8 +388,8 @@ module.exports = async (req, res) => {
     const baseDelay = attempt === 1 ? 600 : 1500;
     const delay = Math.min(Math.max(baseDelay, result.retryAfterMs || 0), 2500);
     await sleep(delay + Math.floor(Math.random() * 250));
-    if (attempt === MAX_UPSTREAM_ATTEMPTS - 1 && model !== FALLBACK_MODEL) {
-      model = FALLBACK_MODEL;
+    if (attempt >= 2 && model !== FALLBACK_MODEL) {
+      model = model === PRO_MODEL ? DEFAULT_MODEL : FALLBACK_MODEL;
     }
   }
 
