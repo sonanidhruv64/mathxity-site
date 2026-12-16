@@ -507,6 +507,18 @@
   .talk-status{font-size:12.5px;color:var(--text-2);text-align:center;padding:4px}
 
 *{scroll-behavior:smooth} .msg,.card{transition:all .25s ease} button{transition:transform .15s,opacity .15s} button:active{transform:scale(.97)} canvas{image-rendering:auto}
+
+/* Easy aesthetic preview — first screen: one job only */
+.topbar{gap:8px}
+.tb-label{display:none}
+#upgradeBtn{display:none}
+.hero-title h1{letter-spacing:-.03em}
+.empty .sub{max-width:560px;margin-inline:auto}
+.composer{border-radius:24px;box-shadow:0 12px 40px rgba(20,60,100,.10)}
+.free-pill,.upload-zone,.trio,.scroll-cue{display:none!important}
+.subject-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+.subject-card{border-radius:16px;padding:14px}
+@media(max-width:640px){.subject-grid{grid-template-columns:1fr 1fr}.usage-pill{display:none}.empty .sub{font-size:15px}}
 </style>
 </head>
 <body>
@@ -591,7 +603,7 @@
             <span class="logo-mark" aria-hidden="true">∑</span>
             <h1>Your Personal <span class="grad">AI Math Tutor</span></h1>
           </div>
-          <p class="sub">Learn math more efficiently — type a problem or snap a photo and get a clear, step-by-step solution in seconds. Algebra to calculus, Grades 6–12 and college.</p>
+          <p class="sub">Type a problem or snap a photo. Clear step-by-step answer in seconds.</p>
         </section>
 
         <div class="messages" id="messages" aria-live="polite"></div>
@@ -734,7 +746,7 @@
                 <div class="amount">$0</div>
                 <div class="per">forever, no card needed</div>
                 <ul>
-                  <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>10 questions a day</li>
+                  <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>30 questions a day</li>
                   <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Step-by-step solutions</li>
                   <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Graphing calculator</li>
                 </ul>
