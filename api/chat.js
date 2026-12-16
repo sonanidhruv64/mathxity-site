@@ -397,6 +397,8 @@ module.exports = async (req, res) => {
           let steps=[]; if(stepsM){try{steps=JSON.parse('['+stepsM[1]+']')}catch(e){steps=[...stepsM[1].matchAll(/"((?:\\.|[^"\\])*)"/g)].map(x=>x[1])}}
           structured = sanitizeStructured({ problem:grab('problem'), formula:grab('formula'), steps:steps.length?steps:['See answer below.'], finalAnswer:grab('finalAnswer'), graph:null, quiz:null, latex:'' });
         }
+        if(!structured.graph && graphOn){ const m=message.match(/y\s*=\s*([0-9xX+\-*/^().\s]+)/); if(m){structured.graph={expression:m[1].trim().replace(/\s+/g,''),xmin:-10,xmax:10,points:[]};} }
+        // server graph
         sendJson(res, 200, { answer: structuredToText(structured), structured, model, usage: { today: daily.count, dailyLimit: DAILY_LIMIT_PER_IP, advancedToday: daily.advanced, advancedDailyLimit: ADVANCED_DAILY_PER_IP } });
         return;
       }
