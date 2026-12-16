@@ -24,6 +24,8 @@
 <!-- KaTeX: beautiful LaTeX rendering in chat (pinned CDN; graceful fallback to $...$ text if blocked) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.__katexReady&&window.__katexReady()"></script>
+<!-- Supabase: auth (Google + email) + cloud sync of chats/progress; publishable key is public, RLS protects rows -->
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onload="window.__supabaseReady&&window.__supabaseReady()"></script>
 <style>
   :root{
     color-scheme: light dark;
@@ -433,6 +435,12 @@
   }
 
   .photo-preview{display:flex;align-items:center;gap:10px;padding:10px 14px 0}
+  .photo-preview[hidden]{display:none!important}
+  .google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--border-2);background:var(--card);color:var(--text);font-weight:600;cursor:pointer}
+  .google-btn:hover{background:var(--sidebar-hover)}
+  .auth-divider{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:12.5px;margin:16px 0 4px}
+  .auth-divider:before,.auth-divider:after{content:"";flex:1;height:1px;background:var(--border-2)}
+  .sync-note{font-size:12.5px;color:var(--text-2);margin-top:10px}
   .photo-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--border,#ddd)}
   .photo-preview .photo-name{font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
   .photo-preview .photo-remove{border:1px solid var(--border,#ddd);background:transparent;border-radius:999px;width:26px;height:26px;cursor:pointer;line-height:1}
@@ -2530,6 +2538,8 @@ $("composerForm").addEventListener("submit",function(e){
 function clearPhoto(){
   attachedPhoto=null;
   $("photoPreview").hidden=true;
+  $("photoPreviewImg").removeAttribute("src");
+  $("photoPreviewName").textContent="";
   $("photoInput").value="";
 }
 $("photoRemoveBtn").addEventListener("click",function(){ clearPhoto(); autoGrow(); inputEl.focus(); });
@@ -2725,7 +2735,11 @@ function profile(){ return loadJSON("mathxity-profile",null); }
 function profileKey(){ var pr=profile(); return pr&&pr.email?pr.email.toLowerCase():"guest"; }
 
 /* ---- usage / cost cap (client mirror; server enforces per-IP too) ---- */
-function usage(){ var u=loadJSON("mathxity-usage",{}); if(u.day!==todayKey()) u={day:todayKey(),count:0,advanced:0}; return u; }
+function usage(){ var u=loadJSON("mathxity-usage",{});
+  if(!u||typeof u!=="object"||u.day!==todayKey()) u={day:todayKey(),count:0,advanced:0};
+  u.count=Math.max(0,Math.floor(Number(u.count))||0);
+  u.advanced=Math.max(0,Math.floor(Number(u.advanced))||0);
+  return u; }
 function renderUsage(){
   var u=usage(), left=Math.max(0,DAILY_LIMIT-u.count), el=$("usagePill");
   if(el){ el.textContent=left+" left today"; el.classList.toggle("low",left<=5);
@@ -2740,17 +2754,19 @@ function consumeUsage(){
 
 /* ---- history + progress persistence ---- */
 function saveHistory(){
-  var slim=sessions.slice(-30).map(function(s){ return {id:s.id,title:s.title,createdAt:s.createdAt||null,
+  var slim=sessions.slice(-30).map(function(s){ return {id:s.id,cloudId:s.cloudId||null,title:s.title,createdAt:s.createdAt||null,
     messages:s.messages.slice(-60).map(function(m){
       if(m.role==="user") return {role:"user",text:m.text,imageDataUrl:(m.imageDataUrl&&m.imageDataUrl.length<250000)?m.imageDataUrl:null};
       var d=Object.assign({},m.data); return {role:"bot",data:d}; })}; });
   saveJSON("mathxity-history-"+profileKey(),slim);
+  if(window.__sbQueueSync) window.__sbQueueSync();
 }
 function loadHistory(){
   var saved=loadJSON("mathxity-history-"+profileKey(),[]);
   if(Array.isArray(saved)&&saved.length){ sessions=saved; current=null; }
 }
 function deleteSession(s){
+  if(window.__sbDeleteChat) window.__sbDeleteChat(s);
   sessions=sessions.filter(function(x){return x.id!==s.id;});
   if(current&&current.id===s.id) current=null;
   saveHistory(); renderMessages(); renderHistory($("searchInput").value); toast("Chat deleted.");
@@ -2764,6 +2780,7 @@ function bumpProgress(text,data){
   pr.topics[t]=(pr.topics[t]||0)+1;
   if(verifyAnswer(text,data).status==="ok") pr.verified++;
   saveJSON("mathxity-progress-"+profileKey(),pr); renderProgress();
+  if(window.__sbQueueSync) window.__sbQueueSync();
 }
 function renderProgress(){
   var el=$("progressCard"); if(!el) return;
@@ -2782,7 +2799,7 @@ function renderProgress(){
     var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mathxity-history.json";
     document.body.appendChild(a); a.click(); a.remove(); toast("History exported."); });
   $("clearHistoryBtn").addEventListener("click",function(){
-    sessions=[]; current=null; saveHistory(); renderMessages(); renderHistory(""); toast("History cleared on this device."); });
+    sessions=[]; current=null; if(window.__sbClearChats) window.__sbClearChats(); saveHistory(); renderMessages(); renderHistory(""); toast("History cleared."); });
 }
 function exportCurrentChatPdf(){
   if(!current||!current.messages.length){ toast("Open a chat first, then export it."); return; }
@@ -2802,6 +2819,8 @@ function renderProfileBtn(){
 function openSignIn(){
   var pr=profile();
   $("profileName").value=pr?pr.name||"":""; $("profileEmail").value=pr?pr.email||"":"";
+  $("authEmail").value=pr?pr.email||"":"";
+  sbNote(sbUser?("Signed in — chats & progress sync to your account."): "");
   $("clerkBtn").hidden=!clerkKey();
   if(clerkKey()) $("clerkNote").innerHTML="Continue with Clerk for a real account that syncs history and progress.";
   $("signInOverlay").hidden=false; $("profileName").focus();
@@ -2983,6 +3002,197 @@ $("talkBtn").addEventListener("click",function(){
   window.__talkMode=true; toast("Talk with Mathxity — ask out loud."); talkListen();
 });
 
+/* ---- Supabase: Google/email auth + cloud sync (local fallback) ----
+   Tables (live project): profiles(id,email,display_name,avatar_url),
+   chats(id,user_id,title), messages(id,chat_id,user_id,role,content),
+   progress(id,user_id,metadata). RLS: own rows only. Bot structured
+   data is JSON-encoded inside messages.content. */
+var SUPABASE_URL="https://ntlklbmxtokkuagsznlp.supabase.co";
+var SUPABASE_KEY="sb_publishable_ThTfMKKfwQzBehQ-WA8kPQ_x5aeJsle";
+var sb=null, sbUser=null, sbSyncTimer=null, sbSyncing=false, sbWarned=false;
+function sbNote(t){ var el=$("syncNote"); if(el) el.textContent=t||""; }
+function sbFail(where,err){
+  if(window.console) console.warn("Mathxity cloud sync ("+where+"):",err&&err.message||err);
+  if(!sbWarned){ sbWarned=true; toast("Cloud sync unavailable right now — chats still saved on this device."); }
+}
+function sbInit(){
+  if(sb||!window.supabase||!window.supabase.createClient) return;
+  try{
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    sb.auth.onAuthStateChange(function(_ev,session){
+      var user=session&&session.user;
+      if(user && (!sbUser||sbUser.id!==user.id)){ sbUser=user; sbOnSignIn(user); }
+      else if(!user && sbUser){ sbUser=null; renderProfileBtn(); }
+    });
+    sb.auth.getSession().then(function(r){
+      var user=r&&r.data&&r.data.session&&r.data.session.user;
+      if(user&&!sbUser){ sbUser=user; sbOnSignIn(user); }
+    }).catch(function(e){ sbFail("session",e); });
+  }catch(e){ sbFail("init",e); }
+}
+window.__supabaseReady=sbInit;
+function sbOnSignIn(user){
+  var meta=user.user_metadata||{};
+  var name=meta.full_name||meta.name||(user.email||"").split("@")[0];
+  saveJSON("mathxity-profile",{name:name,email:user.email||"",supabase:true,savedAt:Date.now()});
+  renderProfileBtn(); closeSignIn();
+  toast("Signed in as "+name+" — syncing your chats…");
+  sb.from("profiles").upsert({id:user.id,email:user.email||null,
+    display_name:name,avatar_url:meta.avatar_url||meta.picture||null,
+    updated_at:new Date().toISOString()},{onConflict:"id"})
+    .then(function(r){ if(r.error) sbFail("profile",r.error); });
+  sbPull().then(function(){ sbPush(true); });
+}
+function sbDecodeMsg(m){
+  var parsed=null;
+  try{ parsed=JSON.parse(m.content||""); }catch(e){}
+  if(parsed&&parsed.__mathxity){
+    return m.role==="user"
+      ? {role:"user",text:parsed.text||"",imageDataUrl:parsed.imageDataUrl||null}
+      : {role:"bot",data:parsed.data||{answer:parsed.text||"",aiText:parsed.text||""}};
+  }
+  return m.role==="user" ? {role:"user",text:m.content||"",imageDataUrl:null}
+    : {role:"bot",data:{answer:m.content||"",aiText:m.content||""}};
+}
+function sbPull(){
+  if(!sb||!sbUser) return Promise.resolve();
+  return sb.from("chats").select("id,title,created_at,updated_at")
+    .order("updated_at",{ascending:false}).limit(30)
+    .then(function(r){
+      if(r.error) throw r.error;
+      var chats=r.data||[];
+      var progP=sb.from("progress").select("metadata").eq("user_id",sbUser.id).limit(1)
+        .then(function(pr){
+          var meta=pr&&pr.data&&pr.data[0]&&pr.data[0].metadata;
+          if(meta&&(meta.questions||0)>progress().questions){
+            saveJSON("mathxity-progress-"+profileKey(),{questions:meta.questions||0,
+              verified:meta.verified||0,topics:meta.topics||{},days:meta.days||{}});
+            renderProgress();
+          }
+        });
+      if(!chats.length) return progP;
+      return sb.from("messages").select("chat_id,role,content,created_at")
+        .in("chat_id",chats.map(function(c){return c.id;}))
+        .order("created_at",{ascending:true}).limit(2000)
+        .then(function(mr){
+          if(mr.error) throw mr.error;
+          var byChat={};
+          (mr.data||[]).forEach(function(m){ (byChat[m.chat_id]=byChat[m.chat_id]||[]).push(m); });
+          var cloud=chats.map(function(c){
+            return {id:"cloud-"+c.id,cloudId:c.id,title:c.title||"Chat",
+              createdAt:c.created_at?Date.parse(c.created_at):null,
+              messages:(byChat[c.id]||[]).map(sbDecodeMsg)};
+          }).filter(function(c){ return c.messages.length; });
+          var merged={};
+          sessions.concat(cloud).forEach(function(s){
+            var key=s.cloudId||s.id;
+            if(!merged[key]||s.messages.length>merged[key].messages.length) merged[key]=s; });
+          sessions=Object.keys(merged).map(function(k){return merged[k];})
+            .sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);}).slice(-30);
+          if(current&&current.cloudId){
+            var match=sessions.filter(function(s){return s.cloudId===current.cloudId;})[0];
+            if(match) current=match;
+          }
+          saveJSON("mathxity-history-"+profileKey(),sessions);
+          renderHistory(""); renderProgress();
+          return progP;
+        });
+    }).catch(function(e){ sbFail("pull",e); });
+}
+function sbEncodeMsg(m){
+  if(m.role==="user"){
+    return (m.imageDataUrl&&m.imageDataUrl.length<250000)
+      ? JSON.stringify({__mathxity:1,text:m.text||"",imageDataUrl:m.imageDataUrl})
+      : (m.text||"");
+  }
+  var d=Object.assign({},m.data); delete d._q;
+  var plain=stripLatex((d.structured&&d.structured.finalAnswer)||d.answer||d.aiText||"");
+  return JSON.stringify({__mathxity:1,text:plain,data:d}).slice(0,100000);
+}
+function sbSyncSession(s){
+  var now=new Date().toISOString();
+  var chatP=s.cloudId
+    ? sb.from("chats").update({title:(s.title||"Chat").slice(0,200),updated_at:now})
+        .eq("id",s.cloudId).select("id").then(function(r){
+          if(r.error) throw r.error;
+          if(r.data&&r.data.length) return s.cloudId;
+          s.cloudId=null; return sbSyncSession(s); })
+    : sb.from("chats").insert({user_id:sbUser.id,title:(s.title||"Chat").slice(0,200)})
+        .select("id").single().then(function(r){
+          if(r.error) throw r.error; s.cloudId=r.data.id; return s.cloudId; });
+  return chatP.then(function(chatId){
+    return sb.from("messages").delete().eq("chat_id",chatId).then(function(r){
+      if(r.error) throw r.error;
+      var rows=s.messages.slice(-60).map(function(m){
+        return {chat_id:chatId,user_id:sbUser.id,role:m.role==="user"?"user":"bot",
+          content:sbEncodeMsg(m)}; });
+      if(!rows.length) return null;
+      return sb.from("messages").insert(rows).then(function(ir){
+        if(ir.error) throw ir.error; });
+    });
+  });
+}
+function sbPush(full){
+  if(!sb||!sbUser||sbSyncing) return;
+  sbSyncing=true;
+  var pr=progress();
+  sb.from("progress").select("id").eq("user_id",sbUser.id).limit(1).then(function(r){
+    var row={user_id:sbUser.id,metadata:pr,updated_at:new Date().toISOString()};
+    var q=(r.data&&r.data.length)
+      ? sb.from("progress").update(row).eq("id",r.data[0].id)
+      : sb.from("progress").insert(row);
+    return q.then(function(ur){ if(ur.error) sbFail("progress",ur.error); });
+  }).catch(function(e){ sbFail("progress",e); });
+  var list=full?sessions.slice(-30):[current||sessions[sessions.length-1]].filter(Boolean);
+  var chain=Promise.resolve();
+  list.forEach(function(s){ chain=chain.then(function(){ return sbSyncSession(s); }); });
+  chain.then(function(){
+    sbSyncing=false;
+    saveJSON("mathxity-history-"+profileKey(),sessions);
+  }).catch(function(e){ sbSyncing=false; sbFail("push",e); });
+}
+window.__sbQueueSync=function(){
+  if(!sb||!sbUser) return;
+  clearTimeout(sbSyncTimer); sbSyncTimer=setTimeout(function(){ sbPush(false); },1200);
+};
+window.__sbDeleteChat=function(session){
+  if(!sb||!sbUser||!session||!session.cloudId) return;
+  sb.from("chats").delete().eq("id",session.cloudId)
+    .then(function(r){ if(r.error) sbFail("delete",r.error); });
+};
+window.__sbClearChats=function(){
+  if(!sb||!sbUser) return;
+  sb.from("chats").delete().eq("user_id",sbUser.id)
+    .then(function(r){ if(r.error) sbFail("clear",r.error); });
+};
+$("googleBtn").addEventListener("click",function(){
+  sbInit();
+  if(!sb){ sbNote("Sign-in is still loading — try again in a second."); return; }
+  sbNote("Opening Google sign-in…");
+  sb.auth.signInWithOAuth({provider:"google",
+    options:{redirectTo:window.location.origin+window.location.pathname}})
+    .then(function(r){ if(r.error) sbNote("Google sign-in failed: "+r.error.message); })
+    .catch(function(e){ sbNote("Google sign-in failed: "+(e.message||e)); });
+});
+$("emailLinkBtn").addEventListener("click",function(){
+  sbInit();
+  var email=$("authEmail").value.trim();
+  if(!email||email.indexOf("@")<1){ sbNote("Enter your email first."); $("authEmail").focus(); return; }
+  if(!sb){ sbNote("Sign-in is still loading — try again in a second."); return; }
+  sbNote("Sending sign-in link…");
+  sb.auth.signInWithOtp({email:email,
+    options:{emailRedirectTo:window.location.origin+window.location.pathname}})
+    .then(function(r){
+      sbNote(r.error?("Couldn't send link: "+r.error.message)
+        :"Check your email — tap the sign-in link and you'll come back here signed in."); })
+    .catch(function(e){ sbNote("Couldn't send link: "+(e.message||e)); });
+});
+/* sign-out also ends the Supabase session */
+$("profileSignOutBtn").addEventListener("click",function(){
+  if(sb&&sbUser){ sb.auth.signOut().catch(function(){}); sbUser=null; }
+});
+sbInit();
+
 /* v3 init */
 loadHistory(); renderUsage(); renderProgress(); renderProfileBtn();
 
@@ -3003,8 +3213,15 @@ z.addEventListener("drop",function(ev){ev.preventDefault();z.style.borderColor="
   <div class="modal-overlay" id="signInOverlay" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
       <h2 id="signInTitle">Sign in to Mathxity</h2>
-      <p id="clerkNote">Real accounts use Clerk. Until Clerk keys are connected, you can save a <b>local profile on this device only</b> — chats, PDFs and progress are saved in this browser. This is not a password account and does not sync to other devices.</p>
-      <div id="clerkMount"></div>
+      <p id="clerkNote">Sign in to sync your chats and progress across devices. No account? Everything still works on this device.</p>
+      <button type="button" class="google-btn" id="googleBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Continue with Google</button>
+      <div class="auth-divider">or email sign-in link</div>
+      <label for="authEmail">Email</label><input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com">
+      <div class="modal-actions" style="margin-top:10px">
+        <button type="button" class="primary" id="emailLinkBtn">Email me a sign-in link</button>
+      </div>
+      <p class="sync-note" id="syncNote"></p>
+      <div class="auth-divider">or local profile (this device only)</div>
       <label for="profileName">Name</label><input type="text" id="profileName" autocomplete="name" placeholder="Your name">
       <label for="profileEmail">Email (for your local profile label)</label><input type="email" id="profileEmail" autocomplete="email" placeholder="you@example.com">
       <div class="modal-actions">
