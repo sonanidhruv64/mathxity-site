@@ -2251,9 +2251,8 @@ var explainTimer=null;
 function speakText(text){
   if(!SETTINGS.voice) return false;
   if(!("speechSynthesis" in window)){ toast("Voice isn't available in this browser."); return false; }
-  speechSynthesis.cancel();
-  var u=new SpeechSynthesisUtterance(String(text).replace(/\^/g," to the power ").replace(/sqrt/g,"square root"));
-  u.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; u.rate=Number(SETTINGS.voiceSpeed)||1; speechSynthesis.speak(u); return true;
+  speechSynthesis.resume(); var u=new SpeechSynthesisUtterance(String(text).replace(/\^/g," to the power ").replace(/sqrt/g,"square root"));
+  u.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; u.rate=Number(SETTINGS.voiceSpeed)||1; var vs=speechSynthesis.getVoices(); u.voice=vs.find(function(v){return v.lang&&v.lang.indexOf("en")===0;})||vs[0]||null; speechSynthesis.speak(u); speechSynthesis.resume(); return true;
 }
 function stopExplain(body){
   if(explainTimer){ clearTimeout(explainTimer); explainTimer=null; }
@@ -3094,8 +3093,7 @@ function talkSpeakAnswer(data){
   var spoken=(steps.length?("Step 1. "+stripLatex(steps[0])+". "):"")+(text?("Answer: "+text):"");
   talkStatus("🔊 "+(text||"Answer ready"));
   if(!("speechSynthesis" in window)||!SETTINGS.voice){ setTimeout(function(){ if(window.__talkMode) talkListen(); },800); return; }
-  speechSynthesis.cancel();
-  var u=new SpeechSynthesisUtterance(spoken);
+  speechSynthesis.resume(); var u=new SpeechSynthesisUtterance(spoken);
   u.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; u.rate=Number(SETTINGS.voiceSpeed)||1;
   u.onend=function(){ if(window.__talkMode) setTimeout(talkListen,350); };
   u.onerror=u.onend;
