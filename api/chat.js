@@ -31,7 +31,7 @@ const SYSTEM_INSTRUCTION = [
   "problem: restate the problem in one short line (for photo/PDF, what you read).",
   "formula: the key formula or method, using LaTeX inline maths like $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ where helpful, or empty string if none.",
   "In problem, steps, finalAnswer and quiz, wrap maths expressions in $...$ LaTeX (display maths \\[...\\] sparingly) so the chat can render them beautifully; keep surrounding words plain English. Escape literal dollar amounts as \\$ or write USD.",
-  "latex: a COMPLETE compilable LaTeX document (\\documentclass[11pt]{article}, \\usepackage{amsmath,amssymb}, \\begin{document} ... \\end{document}) presenting Problem, Formula (if any), numbered Steps, Answer, and Try-this quiz (if any), mirroring the other fields. Use only standard packages amsmath/amssymb/geometry/hyperref; no \\input, \\include, \\write18, external files or images. This is exported as .tex and opened in Overleaf.",
+  "latex: SHORT complete compilable LaTeX document (\\documentclass[11pt]{article}, \\usepackage{amsmath,amssymb}, \\begin{document} ... \\end{document}) presenting Problem, Formula (if any), numbered Steps, Answer, and Try-this quiz (if any), mirroring the other fields. Use only standard packages amsmath/amssymb/geometry/hyperref; no \\input, \\include, \\write18, external files or images. This is exported as .tex and opened in Overleaf.",
   "steps: 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
   "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. Never invent a graph for arithmetic/statistics lists.",
@@ -371,7 +371,7 @@ module.exports = async (req, res) => {
     contents: buildContents(message, body.history, imageBase64, imageMimeType),
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 4096, // room for the full LaTeX document field
+      maxOutputTokens: 8192, // room for the full LaTeX document field
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA,
     },
@@ -391,10 +391,11 @@ module.exports = async (req, res) => {
       if (raw) {
         let structured = null;
         try { const clean=raw.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); const a=clean.indexOf('{'), b=clean.lastIndexOf('}'); structured = sanitizeStructured(JSON.parse(a>=0?clean.slice(a,b+1):clean)); } catch (e) { structured = null; }
-        if (!structured) { // model ignored schema: wrap plain text, never fail the student
-          structured = sanitizeStructured({ problem: "", formula: "",
-            steps: raw.split(/\n+/).filter(Boolean).slice(0, 10),
-            finalAnswer: "", graph: null, quiz: null });
+        if (!structured) {
+          const grab=(k)=>{const m=raw.match(new RegExp('"'+k+'"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"')); try{return m?JSON.parse('"'+m[1]+'"'):''}catch(e){return m?m[1]:''}};
+          const stepsM=raw.match(/"steps"\s*:\s*\[([\s\S]*?)\]/);
+          let steps=[]; if(stepsM){try{steps=JSON.parse('['+stepsM[1]+']')}catch(e){steps=[...stepsM[1].matchAll(/"((?:\\.|[^"\\])*)"/g)].map(x=>x[1])}}
+          structured = sanitizeStructured({ problem:grab('problem'), formula:grab('formula'), steps:steps.length?steps:['See answer below.'], finalAnswer:grab('finalAnswer'), graph:null, quiz:null, latex:'' });
         }
         sendJson(res, 200, { answer: structuredToText(structured), structured, model, usage: { today: daily.count, dailyLimit: DAILY_LIMIT_PER_IP, advancedToday: daily.advanced, advancedDailyLimit: ADVANCED_DAILY_PER_IP } });
         return;
