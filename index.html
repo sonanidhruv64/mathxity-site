@@ -467,6 +467,37 @@
   .proof b{display:block;margin-bottom:5px}.proof p{margin:0;color:var(--text-2);font-size:14px;line-height:1.55}
   @media(max-width:820px){.subject-grid,.trio,.proof{grid-template-columns:1fr 1fr}}
   @media(max-width:520px){.subject-grid,.trio,.proof{grid-template-columns:1fr}}
+  /* --- v3: history/progress, sign-in, crop, talk, limits, verify --- */
+  .usage-pill{font-size:12.5px;color:var(--text-2);border:1px solid var(--border-2);border-radius:999px;padding:6px 10px;white-space:nowrap}
+  .usage-pill.low{color:#b45309;border-color:#f59e0b}
+  @media(max-width:640px){.usage-pill{display:none}}
+  .progress-card{margin:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card);font-size:13px;color:var(--text-2)}
+  .progress-card b{color:var(--text)} .progress-bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin:8px 0}
+  .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,#1e90e8,#7c4dff)}
+  .progress-card button{margin:4px 4px 0 0;padding:6px 9px;border:1px solid var(--border-2);border-radius:999px;font-size:12.5px;color:var(--text)}
+  .chat-item{position:relative;padding-right:30px!important}
+  .chat-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);opacity:.55;padding:2px 6px}
+  .verify-badge{display:inline-flex;gap:6px;align-items:center;margin-top:10px;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600}
+  .verify-ok{background:#e6f6ec;color:#0b6e35}.verify-bad{background:#fdecec;color:#b42318}
+  html[data-theme="dark"] .verify-ok{background:#123524;color:#7ee2a8}
+  html[data-theme="dark"] .verify-bad{background:#3d1717;color:#ffb4ab}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:grid;place-items:center;padding:16px}
+  .modal-overlay[hidden]{display:none}
+  .modal-card{background:var(--card);color:var(--text);border-radius:20px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:22px;box-shadow:var(--shadow)}
+  .modal-card h2{margin:0 0 8px;font-size:22px}.modal-card p{color:var(--text-2);line-height:1.55;font-size:14.5px}
+  .modal-card label{display:block;font-size:13.5px;font-weight:600;margin:14px 0 6px}
+  .modal-card input[type=text],.modal-card input[type=email]{width:100%;padding:11px 12px;border:1px solid var(--border-2);border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+  .modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .modal-actions button{padding:10px 16px;border-radius:999px;border:1px solid var(--border-2);font-weight:600;color:var(--text)}
+  .modal-actions .primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .crop-stage{position:relative;background:#111;border-radius:14px;overflow:hidden;text-align:center}
+  .crop-stage canvas{max-width:100%;max-height:46vh;display:block;margin:0 auto}
+  .crop-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:10px}
+  .crop-grid label{margin:6px 0 2px;font-weight:500}
+  .crop-grid input[type=range]{width:100%;accent-color:var(--blue)}
+  .talk-btn.listening{background:#e5484d!important;color:#fff!important;border-radius:999px}
+  .talk-status{font-size:12.5px;color:var(--text-2);text-align:center;padding:4px}
+
 </style>
 </head>
 <body>
@@ -521,6 +552,7 @@
       <input id="searchInput" type="search" placeholder="Search chats" aria-label="Search chats">
     </div>
     <div class="history" id="history"></div>
+    <div class="progress-card" id="progressCard"></div>
     <div class="promo">
       <span class="kicker">Mathxity Pro</span>
       <b>Go Unlimited</b>
@@ -536,6 +568,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
       <div class="topbar-spacer"></div>
+      <span class="usage-pill" id="usagePill" title="Free daily limit (cost cap)">30 left today</span>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark or white mode" aria-pressed="false"><span id="themeIcon" aria-hidden="true">🌙</span> <span class="tb-label" id="themeLabel">Dark</span></button>
       <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Open settings">⚙ <span class="tb-label">Settings</span></button>
       <button class="pill-btn" id="upgradeBtn" type="button">Upgrade</button>
@@ -591,6 +624,7 @@
                     <button type="button" role="menuitemradio" class="mode-opt2" data-mode="advanced">Advanced<small>Stronger model · graph · voice</small><span class="tick"></span></button>
                   </div>
                 </div>
+                <button class="mic-btn talk-btn" id="talkBtn" type="button" aria-label="Talk with Mathxity (voice conversation)" title="Talk with Mathxity">🎙️</button>
                 <button class="mic-btn" id="micBtn" type="button" aria-label="Voice input">
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
                 </button>
@@ -599,6 +633,7 @@
                 </button>
               </div>
             </form>
+            <div class="talk-status" id="talkStatus" hidden></div>
             <p class="disclaimer">Mathxity shows its working — still double-check important answers.</p>
           </div>
         </div>
@@ -1975,6 +2010,9 @@ function renderHistory(filter){
     var b=document.createElement("button");
     b.type="button"; b.className="chat-item"+(current&&current.id===s.id?" active":"");
     b.textContent=s.title; b.title=s.title;
+    var del=document.createElement("span"); del.className="chat-del"; del.textContent="×"; del.title="Delete chat";
+    del.addEventListener("click",function(ev){ ev.stopPropagation(); deleteSession(s); });
+    b.appendChild(del);
     b.addEventListener("click",function(){ openSession(s); closeSidebar(); });
     historyEl.appendChild(b);
   });
@@ -2296,6 +2334,8 @@ function botMessageEl(data){
     '<span>Drag graph to pan · scroll to zoom</span></div></div>';
   if(data.answer)
     html+='<div class="answer-box"><div class="label">Answer</div><div class="value">'+(st?richText(data.answer):esc(data.answer))+"</div></div>";
+  var _vb=verifyBadgeHtml(data);
+  if(_vb) html+=_vb;
   if(st && st.quiz)
     html+='<div class="quiz-box"><div class="label">Try this</div><div>'+richText(st.quiz.question)+
       '</div><button type="button" class="quiz-reveal">Show answer</button>'+
@@ -2374,7 +2414,7 @@ function renderMessages(){
 }
 function ensureSession(firstText){
   if(!current){
-    current={id:++sessionSeq,title:firstText.slice(0,60),messages:[]};
+    current={id:Date.now()+"-"+(++sessionSeq),title:firstText.slice(0,60),createdAt:Date.now(),messages:[]};
     sessions.push(current);
   }
   return current;
@@ -2427,6 +2467,11 @@ function send(text,image){
   text=(text||"").trim();
   image=image||null;
   if((!text && !image) || answering) return;
+  if(!consumeUsage()){ /* daily cost cap hit: local solver still helps for text */
+    if(text){ var _s=ensureSession(text); _s.messages.push({role:"user",text:text});
+      var _d=answerQuestion(text); _d._q=text; _s.messages.push({role:"bot",data:_d});
+      renderMessages(); renderHistory($("searchInput").value); saveHistory(); }
+    return; }
   answering=true;
   var session=ensureSession(text||(image&&image.isPdf?"PDF question":"Photo question"));
   session.messages.push({role:"user",text:text||(image&&image.isPdf?"📄 "+image.name:""),imageDataUrl:image?image.dataUrl:null});
@@ -2440,10 +2485,12 @@ function send(text,image){
 
   function finish(data){
     typing.remove();
+    data._q=text;
     session.messages.push({role:"bot",data:data});
     messagesEl.appendChild(botMessageEl(data));
     answering=false;
-    scrollToBottom();
+    scrollToBottom(); saveHistory(); bumpProgress(text,data);
+    if(window.__talkMode) talkSpeakAnswer(data);
   }
 
   askAI(text,image,session).then(function(result){
@@ -2515,13 +2562,7 @@ $("photoInput").addEventListener("change",function(){
       canvas.width=Math.max(1,Math.round(img.width*scale));
       canvas.height=Math.max(1,Math.round(img.height*scale));
       canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-      var dataUrl=canvas.toDataURL("image/jpeg",0.85);
-      attachedPhoto={base64:dataUrl.split(",")[1],mimeType:"image/jpeg",dataUrl:dataUrl,name:file.name};
-      $("photoPreviewImg").src=dataUrl;
-      $("photoPreviewName").textContent=file.name;
-      $("photoPreview").hidden=false;
-      autoGrow(); inputEl.focus();
-      toast("Photo attached — press send and I'll solve it.");
+      openCropEditor(img,file.name);
     };
     img.onerror=function(){ toast("Couldn't read that photo — try another image."); };
     img.src=reader.result;
@@ -2607,9 +2648,7 @@ document.querySelectorAll("[data-prompt]").forEach(function(b){
 });
 $("upgradeBtn").addEventListener("click",goPricing);
 $("accountBtn").addEventListener("click",goPricing);
-$("signInBtn").addEventListener("click",function(){
-  toast("Accounts are coming soon — Mathxity is free to use right now, no sign-in needed.");
-});
+$("signInBtn").addEventListener("click",openSignIn);
 document.querySelectorAll(".pro-btn").forEach(function(b){
   b.addEventListener("click",function(){
     if(b.dataset.plan==="Free"){ scrollEl.scrollTo({top:0,behavior:"smooth"}); inputEl.focus(); }
@@ -2673,6 +2712,280 @@ if(window.matchMedia) matchMedia("(prefers-color-scheme: dark)")
   .addEventListener("change",function(){ if(SETTINGS.theme==="system") applyTheme(); });
 applyTheme(); setMode(SETTINGS.mode,false); syncSettingsUI();
 
+
+/* ============================================================
+   v3: sign-in/history/progress, answer check, crop/enhance,
+   voice conversation, safety/daily cost cap
+   ============================================================ */
+var DAILY_LIMIT=30, ADVANCED_DAILY_LIMIT=10;
+function todayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function loadJSON(k,fb){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?fb:v; }catch(e){ return fb; } }
+function saveJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function profile(){ return loadJSON("mathxity-profile",null); }
+function profileKey(){ var pr=profile(); return pr&&pr.email?pr.email.toLowerCase():"guest"; }
+
+/* ---- usage / cost cap (client mirror; server enforces per-IP too) ---- */
+function usage(){ var u=loadJSON("mathxity-usage",{}); if(u.day!==todayKey()) u={day:todayKey(),count:0,advanced:0}; return u; }
+function renderUsage(){
+  var u=usage(), left=Math.max(0,DAILY_LIMIT-u.count), el=$("usagePill");
+  if(el){ el.textContent=left+" left today"; el.classList.toggle("low",left<=5);
+    el.title="Free plan: "+DAILY_LIMIT+" AI questions/day ("+ADVANCED_DAILY_LIMIT+" Advanced). Built-in solver still works after that."; }
+}
+function consumeUsage(){
+  var u=usage(), adv=(SETTINGS.mode==="advanced");
+  if(u.count>=DAILY_LIMIT){ toast("Daily free limit reached ("+DAILY_LIMIT+"/day). Built-in solver answering; AI resets tomorrow."); renderUsage(); return false; }
+  if(adv && u.advanced>=ADVANCED_DAILY_LIMIT){ toast("Advanced daily limit reached ("+ADVANCED_DAILY_LIMIT+"/day) — switch mode or try tomorrow."); return false; }
+  u.count++; if(adv)u.advanced++; saveJSON("mathxity-usage",u); renderUsage(); return true;
+}
+
+/* ---- history + progress persistence ---- */
+function saveHistory(){
+  var slim=sessions.slice(-30).map(function(s){ return {id:s.id,title:s.title,createdAt:s.createdAt||null,
+    messages:s.messages.slice(-60).map(function(m){
+      if(m.role==="user") return {role:"user",text:m.text,imageDataUrl:(m.imageDataUrl&&m.imageDataUrl.length<250000)?m.imageDataUrl:null};
+      var d=Object.assign({},m.data); return {role:"bot",data:d}; })}; });
+  saveJSON("mathxity-history-"+profileKey(),slim);
+}
+function loadHistory(){
+  var saved=loadJSON("mathxity-history-"+profileKey(),[]);
+  if(Array.isArray(saved)&&saved.length){ sessions=saved; current=null; }
+}
+function deleteSession(s){
+  sessions=sessions.filter(function(x){return x.id!==s.id;});
+  if(current&&current.id===s.id) current=null;
+  saveHistory(); renderMessages(); renderHistory($("searchInput").value); toast("Chat deleted.");
+}
+function progress(){ return loadJSON("mathxity-progress-"+profileKey(),{questions:0,verified:0,topics:{},days:{}}); }
+function bumpProgress(text,data){
+  var pr=progress(); pr.questions++; pr.days[todayKey()]=1;
+  var t=/integral|derivative|calculus/i.test(text)?"Calculus":/sin|cos|tan/i.test(text)?"Trigonometry":
+        /mean|median|probab/i.test(text)?"Statistics":/area|circle|triangle/i.test(text)?"Geometry":
+        /%|percent/i.test(text)?"Percentages":"Algebra";
+  pr.topics[t]=(pr.topics[t]||0)+1;
+  if(verifyAnswer(text,data).status==="ok") pr.verified++;
+  saveJSON("mathxity-progress-"+profileKey(),pr); renderProgress();
+}
+function renderProgress(){
+  var el=$("progressCard"); if(!el) return;
+  var pr=progress(), streak=Object.keys(pr.days).length;
+  var top=Object.keys(pr.topics).sort(function(a,b){return pr.topics[b]-pr.topics[a];})[0]||"—";
+  var pct=Math.min(100,pr.questions*2);
+  el.innerHTML="<b>Your progress</b> · "+pr.questions+" questions · "+pr.verified+" verified ✓<br>"+
+    "Active days: "+streak+" · Top topic: "+esc(top)+
+    '<div class="progress-bar"><i style="width:'+pct+'%"></i></div>'+
+    '<button type="button" id="exportChatBtn">⬇ Export chat PDF</button>'+
+    '<button type="button" id="exportHistoryBtn">⬇ Export history</button>'+
+    '<button type="button" id="clearHistoryBtn">Clear history</button>';
+  $("exportChatBtn").addEventListener("click",exportCurrentChatPdf);
+  $("exportHistoryBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify({profile:profile(),progress:pr,sessions:sessions},null,2)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mathxity-history.json";
+    document.body.appendChild(a); a.click(); a.remove(); toast("History exported."); });
+  $("clearHistoryBtn").addEventListener("click",function(){
+    sessions=[]; current=null; saveHistory(); renderMessages(); renderHistory(""); toast("History cleared on this device."); });
+}
+function exportCurrentChatPdf(){
+  if(!current||!current.messages.length){ toast("Open a chat first, then export it."); return; }
+  var lines=[];
+  current.messages.forEach(function(m){
+    if(m.role==="user") lines.push("You: "+(m.text||"[photo/PDF]"));
+    else lines.push("Mathxity: "+stripLatex((m.data.structured&&m.data.structured.finalAnswer)||m.data.answer||m.data.aiText||"")); });
+  downloadAnswerPdf({structured:{problem:current.title,steps:lines,finalAnswer:""}});
+}
+
+/* ---- sign-in: Clerk-ready, honest local profile until keys exist ---- */
+function clerkKey(){ return window.MATHXITY_CLERK_PUBLISHABLE_KEY||""; }
+function renderProfileBtn(){
+  var pr=profile(), b=$("signInBtn");
+  if(b) b.textContent=pr&&pr.name?("👤 "+pr.name.split(" ")[0]):"Sign In";
+}
+function openSignIn(){
+  var pr=profile();
+  $("profileName").value=pr?pr.name||"":""; $("profileEmail").value=pr?pr.email||"":"";
+  $("clerkBtn").hidden=!clerkKey();
+  if(clerkKey()) $("clerkNote").innerHTML="Continue with Clerk for a real account that syncs history and progress.";
+  $("signInOverlay").hidden=false; $("profileName").focus();
+}
+function closeSignIn(){ $("signInOverlay").hidden=true; }
+$("signInCloseBtn").addEventListener("click",closeSignIn);
+$("signInOverlay").addEventListener("click",function(e){ if(e.target===this) closeSignIn(); });
+$("profileSaveBtn").addEventListener("click",function(){
+  var name=$("profileName").value.trim(), email=$("profileEmail").value.trim();
+  if(!name){ toast("Enter your name for the local profile."); return; }
+  saveJSON("mathxity-profile",{name:name,email:email,local:true,savedAt:Date.now()});
+  loadHistory(); renderHistory(""); renderProgress(); renderProfileBtn(); closeSignIn();
+  toast("Local profile saved on this device — chats & progress now saved under "+name+".");
+});
+$("profileSignOutBtn").addEventListener("click",function(){
+  try{localStorage.removeItem("mathxity-profile");}catch(e){}
+  loadHistory(); renderHistory(""); renderProgress(); renderProfileBtn(); closeSignIn(); toast("Signed out of local profile.");
+});
+$("clerkBtn").addEventListener("click",function(){
+  var key=clerkKey(); if(!key) return;
+  try{
+    var host=atob(key.split("_").slice(2).join("_")).replace(/\$$/,"");
+    var sc=document.createElement("script");
+    sc.src="https://"+host+"/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+    sc.onload=function(){ var c=new window.Clerk(key); c.load().then(function(){ c.openSignIn(); }); };
+    sc.onerror=function(){ toast("Couldn't load Clerk — check the publishable key."); };
+    document.head.appendChild(sc);
+  }catch(e){ toast("Clerk key looks invalid."); }
+});
+
+/* ---- answer check: calculator verification (own parser, no eval) ---- */
+function numbersFrom(t){ return (String(t||"").replace(/,/g,"").match(/-?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?/g)||[])
+  .map(function(x){ return x.indexOf("/")>0?parseFloat(x.split("/")[0])/parseFloat(x.split("/")[1]):parseFloat(x); }); }
+function verifyAnswer(question,data){
+  try{
+    var q=stripLatex(question||data._q||(data.structured&&data.structured.problem)||"");
+    var ans=stripLatex((data.structured&&data.structured.finalAnswer)||data.answer||"");
+    if(!q||!ans) return {status:"unknown"};
+    var ansNums=numbersFrom(ans); if(!ansNums.length) return {status:"unknown"};
+    var close=function(a,b){ return Math.abs(a-b)<=Math.max(1e-6,Math.abs(b)*1e-4); };
+    /* equation in x: substitute claimed roots */
+    var eq=q.match(/(?:solve\s*)?(.+?)=(.+)/i);
+    if(eq && /x/i.test(eq[1]+eq[2]) && !/y\s*=/.test(q)){
+      var lhs=parse(degToRad(eq[1].replace(/^solve/i,"").trim())), rhs=parse(degToRad(eq[2].trim()));
+      var roots=ansNums.filter(function(n){ return isFinite(n); });
+      if(roots.length && roots.every(function(r){
+        try{ return Math.abs(evalNode(lhs,{x:r})-evalNode(rhs,{x:r}))<1e-4; }catch(e){ return false; } }))
+        return {status:"ok",detail:"roots substituted back into the equation"};
+      if(roots.length) return {status:"bad",detail:"substituting the answer does not balance the equation"};
+    }
+    /* percent: a% of b */
+    var pm=q.match(/(-?[\d.]+)\s*%\s*of\s*(-?[\d.]+)/i);
+    if(pm){ var exp=parseFloat(pm[1])/100*parseFloat(pm[2]);
+      return close(ansNums[0],exp)?{status:"ok",detail:"calculator: "+fmt(exp)}:{status:"bad",detail:"calculator gives "+fmt(exp)}; }
+    /* pure arithmetic expression */
+    var expr=q.replace(/^(what is|calculate|compute|evaluate|solve)\s*/i,"").replace(/\?$/,"").trim();
+    if(/^[\d\s+\-*/^().,%x×÷√πe]+$/i.test(expr) && /\d/.test(expr) && !/\bx\b/i.test(expr)){
+      var val=evalNode(parse(degToRad(expr.replace(/%/g,"/100"))),{});
+      if(isFinite(val)) return ansNums.some(function(n){return close(n,val);})
+        ?{status:"ok",detail:"calculator: "+fmt(val)}:{status:"bad",detail:"calculator gives "+fmt(val)};
+    }
+    /* graph points lie on curve */
+    var g=data.structured&&data.structured.graph;
+    if(g&&g.points&&g.points.length){
+      var node=parse(g.expression);
+      if(g.points.every(function(pt){ try{return Math.abs(evalNode(node,{x:pt.x})-pt.y)<1e-3;}catch(e){return false;} }))
+        return {status:"ok",detail:"graph points checked on the curve"};
+    }
+  }catch(e){}
+  return {status:"unknown"};
+}
+function verifyBadgeHtml(data){
+  var v=verifyAnswer(data._q,data);
+  if(v.status==="ok") return '<div class="verify-badge verify-ok">✓ Calculator verified — '+esc(v.detail||"")+'</div>';
+  if(v.status==="bad") return '<div class="verify-badge verify-bad">⚠ Answer check mismatch — '+esc(v.detail||"")+'. Double-check this one.</div>';
+  return "";
+}
+
+/* ---- photo crop & enhance ---- */
+var cropState=null;
+function openCropEditor(img,name){
+  cropState={img:img,name:name,rot:0};
+  ["cropL","cropR","cropT","cropB"].forEach(function(id){ $(id).value=0; });
+  $("enhanceChk").checked=true;
+  $("cropOverlay").hidden=false; drawCropPreview();
+}
+function cropRect(w,h){
+  var l=+$("cropL").value/100*w, r=w-+$("cropR").value/100*w,
+      t=+$("cropT").value/100*h, b=h-+$("cropB").value/100*h;
+  return {x:l,y:t,w:Math.max(10,r-l),h:Math.max(10,b-t)};
+}
+function drawCropPreview(){
+  if(!cropState) return;
+  ["L","R","T","B"].forEach(function(k){ $("crop"+k+"Val").textContent=$("crop"+k).value+"%"; });
+  var img=cropState.img, rot=cropState.rot%180!==0;
+  var src=document.createElement("canvas");
+  src.width=rot?img.height:img.width; src.height=rot?img.width:img.height;
+  var sctx=src.getContext("2d");
+  sctx.translate(src.width/2,src.height/2); sctx.rotate(cropState.rot*Math.PI/180);
+  sctx.drawImage(img,-img.width/2,-img.height/2);
+  cropState.src=src;
+  var rect=cropRect(src.width,src.height), cv=$("cropCanvas");
+  var scale=Math.min(1,900/rect.w);
+  cv.width=Math.round(rect.w*scale); cv.height=Math.round(rect.h*scale);
+  var ctx=cv.getContext("2d");
+  if($("enhanceChk").checked) ctx.filter="grayscale(1) contrast(1.35) brightness(1.06)";
+  ctx.drawImage(src,rect.x,rect.y,rect.w,rect.h,0,0,cv.width,cv.height);
+}
+["cropL","cropR","cropT","cropB","enhanceChk"].forEach(function(id){
+  $(id).addEventListener("input",drawCropPreview); $(id).addEventListener("change",drawCropPreview); });
+$("cropRotateBtn").addEventListener("click",function(){ if(cropState){cropState.rot=(cropState.rot+90)%360;drawCropPreview();} });
+function attachCanvas(canvas,name){
+  var max=1600, scale=Math.min(1,max/Math.max(canvas.width,canvas.height));
+  var out=document.createElement("canvas");
+  out.width=Math.round(canvas.width*scale); out.height=Math.round(canvas.height*scale);
+  out.getContext("2d").drawImage(canvas,0,0,out.width,out.height);
+  var dataUrl=out.toDataURL("image/jpeg",0.88);
+  attachedPhoto={base64:dataUrl.split(",")[1],mimeType:"image/jpeg",dataUrl:dataUrl,name:name};
+  $("photoPreviewImg").src=dataUrl; $("photoPreviewName").textContent=name;
+  $("photoPreview").hidden=false; autoGrow(); inputEl.focus();
+  toast("Photo ready — press send and I'll solve it.");
+}
+$("cropUseBtn").addEventListener("click",function(){
+  if(!cropState) return; drawCropPreview();
+  attachCanvas($("cropCanvas"),cropState.name); $("cropOverlay").hidden=true; cropState=null; });
+$("cropOriginalBtn").addEventListener("click",function(){
+  if(!cropState) return;
+  var c=document.createElement("canvas"); c.width=cropState.img.width; c.height=cropState.img.height;
+  c.getContext("2d").drawImage(cropState.img,0,0);
+  attachCanvas(c,cropState.name); $("cropOverlay").hidden=true; cropState=null; });
+$("cropCancelBtn").addEventListener("click",function(){ $("cropOverlay").hidden=true; cropState=null; clearPhoto(); autoGrow(); });
+
+/* ---- voice conversation: talk with Mathxity (STT -> answer -> TTS -> listen) ---- */
+window.__talkMode=false; var talkRec=null;
+function talkStatus(t){ var el=$("talkStatus"); el.hidden=!t; el.textContent=t||""; }
+function talkListen(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast("Voice conversation isn't available in this browser."); stopTalk(); return; }
+  talkRec=new SR(); talkRec.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; talkRec.interimResults=true;
+  talkStatus("🎙️ Listening… ask your maths question (tap 🎙️ to stop)");
+  $("talkBtn").classList.add("listening");
+  var finalText="";
+  talkRec.onresult=function(ev){
+    var interim="";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      if(ev.results[i].isFinal) finalText+=ev.results[i][0].transcript;
+      else interim+=ev.results[i][0].transcript; }
+    talkStatus("🎙️ "+(finalText||interim));
+  };
+  talkRec.onerror=function(ev){ if(window.__talkMode && ev.error!=="aborted") talkStatus("Couldn't hear that — tap 🎙️ to try again."); };
+  talkRec.onend=function(){
+    $("talkBtn").classList.remove("listening");
+    if(window.__talkMode && finalText.trim()){ talkStatus("🤔 Working it out…"); send(finalText.trim()); }
+    else if(window.__talkMode) talkStatus("Tap 🎙️ and ask your question.");
+  };
+  try{ talkRec.start(); }catch(e){}
+}
+function talkSpeakAnswer(data){
+  var text=stripLatex((data.structured&&data.structured.finalAnswer)||data.answer||"");
+  var steps=(data.structured&&data.structured.steps)||[];
+  var spoken=(steps.length?("Step 1. "+stripLatex(steps[0])+". "):"")+(text?("Answer: "+text):"");
+  talkStatus("🔊 "+(text||"Answer ready"));
+  if(!("speechSynthesis" in window)||!SETTINGS.voice){ setTimeout(function(){ if(window.__talkMode) talkListen(); },800); return; }
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(spoken);
+  u.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; u.rate=Number(SETTINGS.voiceSpeed)||1;
+  u.onend=function(){ if(window.__talkMode) setTimeout(talkListen,350); };
+  u.onerror=u.onend;
+  speechSynthesis.speak(u);
+}
+function stopTalk(){
+  window.__talkMode=false; talkStatus("");
+  $("talkBtn").classList.remove("listening");
+  if(talkRec) try{talkRec.abort();}catch(e){}
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+}
+$("talkBtn").addEventListener("click",function(){
+  if(window.__talkMode){ stopTalk(); toast("Voice conversation off."); return; }
+  window.__talkMode=true; toast("Talk with Mathxity — ask out loud."); talkListen();
+});
+
+/* v3 init */
+loadHistory(); renderUsage(); renderProgress(); renderProfileBtn();
+
 renderSuggestions();
 renderSymbols();
 renderHistory("");
@@ -2686,6 +2999,42 @@ z.addEventListener("drop",function(ev){ev.preventDefault();z.style.borderColor="
 })();
 </script>
 
+
+  <div class="modal-overlay" id="signInOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
+      <h2 id="signInTitle">Sign in to Mathxity</h2>
+      <p id="clerkNote">Real accounts use Clerk. Until Clerk keys are connected, you can save a <b>local profile on this device only</b> — chats, PDFs and progress are saved in this browser. This is not a password account and does not sync to other devices.</p>
+      <div id="clerkMount"></div>
+      <label for="profileName">Name</label><input type="text" id="profileName" autocomplete="name" placeholder="Your name">
+      <label for="profileEmail">Email (for your local profile label)</label><input type="email" id="profileEmail" autocomplete="email" placeholder="you@example.com">
+      <div class="modal-actions">
+        <button type="button" class="primary" id="profileSaveBtn">Save local profile</button>
+        <button type="button" id="clerkBtn" hidden>Continue with Clerk</button>
+        <button type="button" id="profileSignOutBtn">Sign out / clear profile</button>
+        <button type="button" id="signInCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="cropOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <h2 id="cropTitle">Crop &amp; enhance photo</h2>
+      <p>Crop to just the problem and enhance handwriting so Mathxity reads it correctly.</p>
+      <div class="crop-stage"><canvas id="cropCanvas"></canvas></div>
+      <div class="crop-grid">
+        <div><label>Left crop <span id="cropLVal">0%</span></label><input type="range" id="cropL" min="0" max="45" value="0"></div>
+        <div><label>Right crop <span id="cropRVal">0%</span></label><input type="range" id="cropR" min="0" max="45" value="0"></div>
+        <div><label>Top crop <span id="cropTVal">0%</span></label><input type="range" id="cropT" min="0" max="45" value="0"></div>
+        <div><label>Bottom crop <span id="cropBVal">0%</span></label><input type="range" id="cropB" min="0" max="45" value="0"></div>
+      </div>
+      <label><input type="checkbox" id="enhanceChk" checked> Enhance contrast (handwriting mode)</label>
+      <div class="modal-actions">
+        <button type="button" class="primary" id="cropUseBtn">Use cropped photo</button>
+        <button type="button" id="cropRotateBtn">⟳ Rotate</button>
+        <button type="button" id="cropOriginalBtn">Use original</button>
+        <button type="button" id="cropCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
   <div class="settings-overlay" id="settingsOverlay" hidden>
     <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-head"><h2 id="settingsTitle">Settings</h2>
