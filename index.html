@@ -2585,7 +2585,7 @@ function send(text,image){
   if((!text && !image) || answering) return;
   if(!consumeUsage()){ /* daily cost cap hit: local solver still helps for text */
     if(text){ var _s=ensureSession(text); _s.messages.push({role:"user",text:text});
-      var _d=answerQuestion(text); _d._q=text; _s.messages.push({role:"bot",data:_d});
+      var _d=answerQuestion(text); _d._q=text; _s.messages.push({role:"assistant",data:_d});
       renderMessages(); renderHistory($("searchInput").value); saveHistory(); }
     return; }
   answering=true;
@@ -2602,7 +2602,7 @@ function send(text,image){
   function finish(data){
     typing.remove();
     data._q=text;
-    session.messages.push({role:"bot",data:data});
+    session.messages.push({role:"assistant",data:data});
     messagesEl.appendChild(botMessageEl(data));
     answering=false;
     scrollToBottom(); saveHistory(); bumpProgress(text,data);
@@ -2865,7 +2865,7 @@ function saveHistory(){
   var slim=sessions.slice(-30).map(function(s){ return {id:s.id,cloudId:s.cloudId||null,title:s.title,createdAt:s.createdAt||null,
     messages:s.messages.slice(-60).map(function(m){
       if(m.role==="user") return {role:"user",text:m.text,imageDataUrl:(m.imageDataUrl&&m.imageDataUrl.length<250000)?m.imageDataUrl:null};
-      var d=Object.assign({},m.data); return {role:"bot",data:d}; })}; });
+      var d=Object.assign({},m.data); return {role:"assistant",data:d}; })}; });
   saveJSON("mathxity-history-"+profileKey(),slim);
   if(window.__sbQueueSync) window.__sbQueueSync();
 }
@@ -3157,10 +3157,10 @@ function sbDecodeMsg(m){
   if(parsed&&parsed.__mathxity){
     return m.role==="user"
       ? {role:"user",text:parsed.text||"",imageDataUrl:parsed.imageDataUrl||null}
-      : {role:"bot",data:parsed.data||{answer:parsed.text||"",aiText:parsed.text||""}};
+      : {role:"assistant",data:parsed.data||{answer:parsed.text||"",aiText:parsed.text||""}};
   }
   return m.role==="user" ? {role:"user",text:m.content||"",imageDataUrl:null}
-    : {role:"bot",data:{answer:m.content||"",aiText:m.content||""}};
+    : {role:"assistant",data:{answer:m.content||"",aiText:m.content||""}};
 }
 function sbPull(){
   if(!sb||!sbUser) return Promise.resolve();
@@ -3232,7 +3232,7 @@ function sbSyncSession(s){
     return sb.from("messages").delete().eq("chat_id",chatId).then(function(r){
       if(r.error) throw r.error;
       var rows=s.messages.slice(-60).map(function(m){
-        return {chat_id:chatId,user_id:sbUser.id,role:m.role==="user"?"user":"bot",
+        return {chat_id:chatId,user_id:sbUser.id,role:m.role==="user"?"user":"assistant",
           content:sbEncodeMsg(m)}; });
       if(!rows.length) return null;
       return sb.from("messages").insert(rows).then(function(ir){
@@ -3245,7 +3245,7 @@ function sbPush(full){
   sbSyncing=true;
   var pr=progress();
   sb.from("progress").select("id").eq("user_id",sbUser.id).limit(1).then(function(r){
-    var row={user_id:sbUser.id,metadata:pr,updated_at:new Date().toISOString()};
+    var row={user_id:sbUser.id,topic:(pr.topTopic||"general"),metadata:pr,updated_at:new Date().toISOString()};
     var q=(r.data&&r.data.length)
       ? sb.from("progress").update(row).eq("id",r.data[0].id)
       : sb.from("progress").insert(row);
@@ -3297,6 +3297,7 @@ $("emailLinkBtn").addEventListener("click",function(){
 });
 $("signUpBtn").addEventListener("click",function(){sbInit();var e=$("authEmail").value.trim(),pw=$("authPassword").value;if(!sb||!e||pw.length<8){sbNote("Enter email + 8+ char password.");return;}sb.auth.signUp({email:e,password:pw}).then(function(r){sbNote(r.error?r.error.message:"Account created — check email / sign in.");});});
 $("signInPwBtn").addEventListener("click",function(){sbInit();var e=$("authEmail").value.trim(),pw=$("authPassword").value;if(!sb||!e||!pw){sbNote("Enter email + password.");return;}sb.auth.signInWithPassword({email:e,password:pw}).then(function(r){sbNote(r.error?r.error.message:"Signed in.");if(!r.error)closeSignIn();});});
+if(location.hash.includes("error")){history.replaceState(null,"",location.pathname);setTimeout(function(){toast("Link expired — send a new one.");},500);}
 /* sign-out also ends the Supabase session */
 $("profileSignOutBtn").addEventListener("click",function(){
   if(sb&&sbUser){ sb.auth.signOut().catch(function(){}); sbUser=null; }
