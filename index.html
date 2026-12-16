@@ -4,12 +4,26 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="theme-color" id="themeColorMeta" content="#ffffff" />
+<script>
+/* Theme before paint: saved choice wins, else system. */
+(function(){try{
+  var st=JSON.parse(localStorage.getItem("mathxity-settings")||"{}");
+  var t=st.theme||localStorage.getItem("mathxity-theme")||"system";
+  var dark=t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  document.documentElement.style.colorScheme=dark?"dark":"light";
+}catch(e){}})();
+</script>
 <meta name="description" content="Mathxity — your personal math solver. Step-by-step solutions for algebra, calculus, percentages, geometry and graphs." />
 <link rel="icon" href="data:," />
 <title>Mathxity — Your Personal Math Solver</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- KaTeX: beautiful LaTeX rendering in chat (pinned CDN; graceful fallback to $...$ text if blocked) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.__katexReady&&window.__katexReady()"></script>
 <style>
   :root{
     color-scheme: light dark;
@@ -22,7 +36,7 @@
     --code-bg:#f2f7fc; --promo-bg:#f2f9ff;
   }
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme="light"]){
       --bg:#16181c; --sidebar:#1b1e24; --sidebar-hover:#242830; --sidebar-active:#1d2f42;
       --text:#f0f2f5; --text-2:#b8bec9; --text-3:#868e9c;
       --border:#2a2f38; --border-2:#343b47; --bubble:#1d2f42; --composer:#20242c;
@@ -31,6 +45,16 @@
       --code-bg:#232a35; --promo-bg:#1a2c3f;
     }
   }
+  :root[data-theme="dark"]{
+      --bg:#16181c; --sidebar:#1b1e24; --sidebar-hover:#242830; --sidebar-active:#1d2f42;
+      --text:#f0f2f5; --text-2:#b8bec9; --text-3:#868e9c;
+      --border:#2a2f38; --border-2:#343b47; --bubble:#1d2f42; --composer:#20242c;
+      --blue:#3ea6f2; --blue-dark:#2b8fe0; --blue-soft:#1a2c3f; --blue-border:#2c4d6e;
+      --card:#20242c; --card-hover:#262b34; --shadow:0 10px 34px rgba(0,0,0,.55);
+      --code-bg:#232a35; --promo-bg:#1a2c3f;
+      }
+  :root[data-theme="light"]{color-scheme:light}
+  :root[data-theme="dark"]{color-scheme:dark}
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
@@ -74,9 +98,17 @@
   .ti-blue{background:#e8f4fd;color:#1e90e8}.ti-purple{background:#f3eafd;color:#8e4ec6}
   .ti-orange{background:#fdf1e0;color:#dd8500}
   @media (prefers-color-scheme: dark){
-    .ti-red{background:#3d2226}.ti-green{background:#1d3327}.ti-blue{background:#1a2c3f}
-    .ti-purple{background:#2e2342}.ti-orange{background:#3a2c17}
+    :root:not([data-theme="light"]) .ti-red{background:#3d2226}
+    :root:not([data-theme="light"]) .ti-green{background:#1d3327}
+    :root:not([data-theme="light"]) .ti-blue{background:#1a2c3f}
+    :root:not([data-theme="light"]) .ti-purple{background:#2e2342}
+    :root:not([data-theme="light"]) .ti-orange{background:#3a2c17}
   }
+  :root[data-theme="dark"] .ti-red{background:#3d2226}
+  :root[data-theme="dark"] .ti-green{background:#1d3327}
+  :root[data-theme="dark"] .ti-blue{background:#1a2c3f}
+  :root[data-theme="dark"] .ti-purple{background:#2e2342}
+  :root[data-theme="dark"] .ti-orange{background:#3a2c17}
   .search-row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:10px;color:var(--text-2);margin-top:14px}
   .search-row:hover{background:var(--sidebar-hover)}
   .search-row input{border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;width:100%;min-height:26px;padding:0}
@@ -173,7 +205,7 @@
   }
   .send-btn:hover{background:var(--blue-dark)}
   .send-btn:disabled{background:#a8d4f5;color:#fff;cursor:default}
-  @media (prefers-color-scheme: dark){ .send-btn:disabled{background:#2c4d6e} }
+  :root[data-theme="dark"] .send-btn:disabled{background:#2c4d6e}
   .symbol-pad{
     position:absolute;bottom:calc(100% + 10px);left:0;z-index:50;width:340px;max-width:calc(100vw - 40px);
     background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px;
@@ -243,6 +275,9 @@
   .formula-box{margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:10px;background:var(--card);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
   .formula-box .label{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
   .steps li.playing{background:rgba(30,144,232,.12);border-radius:10px}
+  .latex-math{overflow-wrap:anywhere}
+  .latex-display{display:block;text-align:center;overflow-x:auto;padding:6px 0}
+  .formula-box .katex,.answer-box .katex{font-size:1.08em}
   .quiz-box{margin:12px 0 4px;padding:12px 14px;border:1px dashed var(--blue);border-radius:12px}
   .quiz-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
   .quiz-box button{margin-top:8px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);cursor:pointer}
@@ -251,6 +286,61 @@
   .graph-tools input[type=range]{width:90px}
   .graph-tools button{padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);cursor:pointer}
   .plot-wrap canvas{touch-action:none;cursor:grab}
+
+  /* theme toggle + settings */
+  .theme-btn,.settings-btn{border:1px solid var(--border-2);background:var(--card);color:var(--text);
+    border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;min-height:38px;flex:0 0 auto}
+  .theme-btn:hover,.settings-btn:hover{background:var(--sidebar-hover)}
+  @media (max-width:640px){ .theme-btn .tb-label{display:none} .settings-btn .tb-label{display:none}
+    .theme-btn,.settings-btn{padding:7px 10px} }
+  .settings-overlay{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:90;
+    display:flex;justify-content:flex-end}
+  .settings-overlay[hidden]{display:none}
+  .settings-panel{background:var(--bg);color:var(--text);width:min(380px,92vw);height:100%;
+    overflow-y:auto;padding:20px;box-shadow:var(--shadow)}
+  .settings-panel h2{margin:0;font-size:20px}
+  .settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .settings-close{width:38px;height:38px;border-radius:10px;font-size:20px;color:var(--text-2)}
+  .settings-close:hover{background:var(--sidebar-hover);color:var(--text)}
+  .set-group{padding:16px 0;border-bottom:1px solid var(--border)}
+  .set-group h3{margin:0 0 4px;font-size:14px}
+  .set-group p{margin:0 0 10px;font-size:13px;color:var(--text-2)}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{border:1px solid var(--border-2);background:var(--card);color:var(--text-2);
+    border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:500;min-height:36px}
+  .seg button[aria-checked="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}
+  .set-row label{font-size:14.5px;font-weight:500}
+  .switch{position:relative;width:48px;height:28px;flex:0 0 auto}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+  .switch i{position:absolute;inset:0;border-radius:999px;background:var(--border-2);transition:.15s}
+  .switch i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;
+    border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:.15s}
+  .switch input:checked + i{background:var(--blue)}
+  .switch input:checked + i::after{transform:translateX(20px)}
+  .switch input:focus-visible + i{outline:2px solid var(--blue);outline-offset:2px}
+  .set-select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border-2);
+    background:var(--card);color:var(--text);font:inherit;font-size:14.5px;min-height:42px}
+  .set-range{width:100%;accent-color:var(--blue)}
+  .set-val{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--text-2)}
+  /* Claude-style composer */
+  .composer{position:relative;border-radius:24px}
+  .composer-tools{gap:2px}
+  .composer-menu{position:absolute;bottom:calc(100% + 10px);left:0;z-index:60;min-width:230px;
+    background:var(--card);color:var(--text);border:1px solid var(--border);
+    border-radius:16px;box-shadow:var(--shadow);padding:6px}
+  .composer-menu.right{left:auto;right:0}
+  .composer-menu[hidden]{display:none}
+  .composer-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:10px 12px;border-radius:10px;font-size:14.5px;min-height:42px;color:var(--text)}
+  .composer-menu button:hover{background:var(--sidebar-hover)}
+  .composer-menu button small{display:block;color:var(--text-3);font-size:12px}
+  .composer-menu button[aria-checked="true"]{background:var(--blue-soft);font-weight:600}
+  .composer-menu .tick{margin-left:auto;color:var(--blue);font-weight:700}
+  .mode-btn{display:flex;align-items:center;gap:5px;border-radius:999px;padding:7px 12px;
+    font-size:13.5px;font-weight:600;color:var(--text-2);min-height:38px;white-space:nowrap}
+  .mode-btn:hover{background:var(--sidebar-hover);color:var(--text)}
+  @media (max-width:640px){ .mode-btn{padding:7px 8px;font-size:12.5px} }
   .msg-actions{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}
   .msg-actions button{
     display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-3);
@@ -446,6 +536,8 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
       <div class="topbar-spacer"></div>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark or white mode" aria-pressed="false"><span id="themeIcon" aria-hidden="true">🌙</span> <span class="tb-label" id="themeLabel">Dark</span></button>
+      <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Open settings">⚙ <span class="tb-label">Settings</span></button>
       <button class="pill-btn" id="upgradeBtn" type="button">Upgrade</button>
       <button class="pill-btn" id="signInBtn" type="button">Sign In</button>
     </header>
@@ -458,12 +550,6 @@
             <h1>Your Personal <span class="grad">AI Math Tutor</span></h1>
           </div>
           <p class="sub">Learn math more efficiently — type a problem or snap a photo and get a clear, step-by-step solution in seconds. Algebra to calculus, Grades 6–12 and college.</p>
-          <div class="mode-tabs" role="radiogroup" aria-label="Answer style">
-            <button class="model-opt" type="button" role="radio" aria-checked="true" data-mode="steps">Step-by-step</button>
-            <button class="model-opt" type="button" role="radio" aria-checked="false" data-mode="quick">Quick Answer</button>
-            <button class="model-opt" type="button" role="radio" aria-checked="false" data-mode="simple">Explain Simply</button>
-            <button class="model-opt" type="button" role="radio" aria-checked="false" data-mode="advanced" title="Hard problems: stronger model, graph, animated explain">Advanced</button>
-          </div>
         </section>
 
         <div class="messages" id="messages" aria-live="polite"></div>
@@ -481,20 +567,30 @@
                 <button class="photo-remove" id="photoRemoveBtn" type="button" aria-label="Remove photo">&times;</button>
               </div>
               <input type="file" id="photoInput" accept="image/*,application/pdf,.pdf" hidden>
-              <textarea id="input" rows="2" placeholder="Type your question here..." aria-label="Type your math question"></textarea>
+              <textarea id="input" rows="1" placeholder="Ask Mathxity anything…" aria-label="Type your math question"></textarea>
               <div class="composer-tools">
-                <button class="tool-chip icon-only" id="plusBtn" type="button" aria-label="Math symbols" aria-expanded="false">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                </button>
-                <button class="tool-chip" id="mathInputBtn" type="button" aria-label="Open math input keyboard">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg>
-                  <span class="chip-label">Math Input</span>
-                </button>
-                <button class="tool-chip" id="photoBtn" type="button" aria-label="Upload a photo or PDF of your homework">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  <span class="chip-label">Photo/PDF</span>
-                </button>
+                <div style="position:relative">
+                  <button class="tool-chip icon-only" id="plusBtn" type="button" aria-label="Attach or add" aria-haspopup="menu" aria-expanded="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                  <div class="composer-menu" id="attachMenu" role="menu" hidden>
+                    <button type="button" role="menuitem" id="photoBtn">📷<span>Photo / PDF<small>Attach homework — Mathxity reads it</small></span></button>
+                    <button type="button" role="menuitem" id="mathInputBtn">∑<span>Math symbols<small>Insert √ π ∫ and phrases</small></span></button>
+                  </div>
+                </div>
                 <span class="spacer"></span>
+                <div style="position:relative">
+                  <button class="mode-btn" id="modeBtn" type="button" aria-haspopup="menu" aria-expanded="false"
+                    aria-label="Choose model mode"><span id="modeLabel">Step-by-step</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="composer-menu right" id="modeMenu" role="menu" hidden>
+                    <button type="button" role="menuitemradio" class="mode-opt2" data-mode="steps">Step-by-step<small>Full working, every move</small><span class="tick"></span></button>
+                    <button type="button" role="menuitemradio" class="mode-opt2" data-mode="quick">Quick Answer<small>Just the result</small><span class="tick"></span></button>
+                    <button type="button" role="menuitemradio" class="mode-opt2" data-mode="simple">Explain Simply<small>Easy words + analogy</small><span class="tick"></span></button>
+                    <button type="button" role="menuitemradio" class="mode-opt2" data-mode="advanced">Advanced<small>Stronger model · graph · voice</small><span class="tick"></span></button>
+                  </div>
+                </div>
                 <button class="mic-btn" id="micBtn" type="button" aria-label="Voice input">
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
                 </button>
@@ -672,6 +768,104 @@ function fmt(n){
 function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=a%b; a=b; b=t; } return a; }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function mathSpan(s){ return '<span class="math">' + esc(s) + "</span>"; }
+
+/* ---- Settings (persisted) + theme ---- */
+var SETTINGS={theme:"system",mode:"steps",voice:true,voiceSpeed:1,
+  answerLength:"normal",graph:true,language:"en"};
+try{ var _saved=JSON.parse(localStorage.getItem("mathxity-settings")||"{}");
+  Object.keys(SETTINGS).forEach(function(k){ if(_saved[k]!==undefined) SETTINGS[k]=_saved[k]; });
+}catch(e){}
+var LANG_LOCALE={en:"en-US",es:"es-ES",hi:"hi-IN",gu:"gu-IN"};
+var MODE_LABELS={steps:"Step-by-step",quick:"Quick Answer",simple:"Explain Simply",advanced:"Advanced"};
+function saveSettings(){
+  try{ localStorage.setItem("mathxity-settings",JSON.stringify(SETTINGS));
+       localStorage.setItem("mathxity-theme",SETTINGS.theme); }catch(e){}
+}
+function effectiveTheme(){
+  if(SETTINGS.theme==="dark"||SETTINGS.theme==="light") return SETTINGS.theme;
+  return (window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+}
+function applyTheme(){
+  var t=effectiveTheme();
+  document.documentElement.dataset.theme=t;
+  document.documentElement.style.colorScheme=t;
+  var meta=document.getElementById("themeColorMeta");
+  if(meta) meta.setAttribute("content",t==="dark"?"#16181c":"#ffffff");
+  var btn=document.getElementById("themeBtn");
+  if(btn){ btn.setAttribute("aria-pressed",String(t==="dark"));
+    document.getElementById("themeIcon").textContent=t==="dark"?"☀":"🌙";
+    document.getElementById("themeLabel").textContent=t==="dark"?"White":"Dark"; }
+  /* redraw graphs in new colours */
+  (window.__mathxityGraphs||[]).forEach(function(r){ try{r();}catch(e){} });
+}
+function setMode(mode,announce){
+  if(!MODE_LABELS[mode]) mode="steps";
+  SETTINGS.mode=mode; if(typeof MODE!=="undefined") MODE=mode;
+  saveSettings();
+  var lbl=document.getElementById("modeLabel"); if(lbl) lbl.textContent=MODE_LABELS[mode];
+  document.querySelectorAll(".mode-opt2").forEach(function(o){
+    var on=o.dataset.mode===mode;
+    o.setAttribute("aria-checked",String(on));
+    var tick=o.querySelector(".tick"); if(tick) tick.textContent=on?"✓":"";
+  });
+  document.querySelectorAll(".model-opt").forEach(function(o){
+    o.setAttribute("aria-checked",String(o.dataset.mode===mode)); });
+  syncSettingsUI();
+  if(announce) toast(mode==="quick"?"Quick answers on — just the result."
+    :mode==="simple"?"Simple explanations on."
+    :mode==="advanced"?"Advanced on — stronger model, graph, voice, LaTeX/Overleaf."
+    :"Step-by-step working on.");
+}
+function segSync(id,val){
+  document.querySelectorAll("#"+id+" button").forEach(function(b){
+    b.setAttribute("aria-checked",String(b.dataset.val===String(val))); });
+}
+function syncSettingsUI(){
+  segSync("setTheme",SETTINGS.theme); segSync("setMode",SETTINGS.mode);
+  segSync("setLength",SETTINGS.answerLength);
+  var v=document.getElementById("setVoice"); if(v) v.checked=!!SETTINGS.voice;
+  var g=document.getElementById("setGraph"); if(g) g.checked=!!SETTINGS.graph;
+  var sp=document.getElementById("setVoiceSpeed");
+  if(sp){ sp.value=SETTINGS.voiceSpeed;
+    document.getElementById("voiceSpeedVal").textContent=Number(SETTINGS.voiceSpeed).toFixed(2)+"×"; }
+  var lang=document.getElementById("setLanguage"); if(lang) lang.value=SETTINGS.language;
+}
+/* ---- LaTeX: render $...$ / $$...$$ / \(...\) / \[...\] with KaTeX ---- */
+function richText(s){
+  var text=String(s==null?"":s), out="", last=0;
+  var re=/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g, m;
+  while((m=re.exec(text))){
+    out+=esc(text.slice(last,m.index));
+    var tok=m[0], display=/^(\$\$|\\\[)/.test(tok);
+    var tex=tok.replace(/^(\$\$|\\\[|\\\(|\$)/,"").replace(/(\$\$|\\\]|\\\)|\$)$/,"").trim();
+    out+='<span class="latex-math'+(display?" latex-display":"")+'" data-tex="'+esc(tex).replace(/"/g,"&quot;")+
+      '" data-display="'+(display?"1":"0")+'">'+esc(tok)+"</span>";
+    last=m.index+tok.length;
+  }
+  out+=esc(text.slice(last));
+  return out;
+}
+function renderLatexIn(root){
+  if(!window.katex||!root||!root.querySelectorAll) return;
+  root.querySelectorAll(".latex-math:not([data-rendered])").forEach(function(el){
+    try{
+      katex.render(el.getAttribute("data-tex")||"",el,{
+        displayMode:el.getAttribute("data-display")==="1",
+        throwOnError:false, strict:false, trust:false});
+      el.setAttribute("data-rendered","1");
+    }catch(e){ /* keep $...$ fallback text */ }
+  });
+}
+window.__katexReady=function(){ renderLatexIn(document); };
+function stripLatex(s){
+  var t=String(s||"").replace(/\\[\[\]()]/g,"").replace(/\$/g,"");
+  for(var i=0;i<4;i++) t=t.replace(/\\(frac|dfrac|tfrac)\{([^{}]*)\}\{([^{}]*)\}/g,"($2)/($3)")
+    .replace(/\\sqrt\{([^{}]*)\}/g,"sqrt($1)");
+  return t.replace(/\\pm/g," plus or minus ").replace(/\\times/g," times ")
+    .replace(/\\div/g," divided by ").replace(/\\pi/g," pi ")
+    .replace(/\\[a-zA-Z]+/g," ").replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+}
+
 
 /* ---------- expression parser ---------- */
 function normalizeExpr(s){
@@ -1192,7 +1386,7 @@ function factorPoly(p){
 }
 
 /* ---------- answer builders ---------- */
-var MODE = "steps";
+var MODE = SETTINGS.mode||"steps";
 function reply(intro, steps, answer, extra){
   extra = extra || {};
   if(MODE==="quick") return {intro:"", steps:[], answer:answer, plot:extra.plot, plain:extra.plain};
@@ -1810,7 +2004,7 @@ function drawPlot(canvas, expr, opts){
     var W=720,H=440,dpr=window.devicePixelRatio||1;
     canvas.width=W*dpr; canvas.height=H*dpr;
     var ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
-    var dark=window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var dark=document.documentElement.dataset.theme==="dark";
     var gridC=dark?"#333":"#e8e8e8", axisC=dark?"#888":"#999", lineC="#1e90e8", labelC=dark?"#aaa":"#777";
     var xMin=state.xMin,xMax=state.xMax,yMin=state.yMin,yMax=state.yMax;
     function px(x){ return (x-xMin)/(xMax-xMin)*W; }
@@ -1857,6 +2051,8 @@ function drawPlot(canvas, expr, opts){
     }
   }
   fitY(); render();
+  (window.__mathxityGraphs=window.__mathxityGraphs||[]).push(render);
+  if(window.__mathxityGraphs.length>40) window.__mathxityGraphs.splice(0,window.__mathxityGraphs.length-40);
   /* drag to pan, wheel/pinch buttons zoom */
   var drag=null;
   canvas.addEventListener("pointerdown",function(e){ drag={x:e.clientX,y:e.clientY,xMin:state.xMin,xMax:state.xMax,yMin:state.yMin,yMax:state.yMax}; canvas.setPointerCapture(e.pointerId); });
@@ -1897,10 +2093,11 @@ function drawPlot(canvas, expr, opts){
 /* ---- voice explain (browser TTS) + animated steps ---- */
 var explainTimer=null;
 function speakText(text){
+  if(!SETTINGS.voice) return false;
   if(!("speechSynthesis" in window)){ toast("Voice isn't available in this browser."); return false; }
   speechSynthesis.cancel();
   var u=new SpeechSynthesisUtterance(String(text).replace(/\^/g," to the power ").replace(/sqrt/g,"square root"));
-  u.lang="en-US"; u.rate=0.98; speechSynthesis.speak(u); return true;
+  u.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; u.rate=Number(SETTINGS.voiceSpeed)||1; speechSynthesis.speak(u); return true;
 }
 function stopExplain(body){
   if(explainTimer){ clearTimeout(explainTimer); explainTimer=null; }
@@ -1911,7 +2108,7 @@ function playExplain(body, data, graphCtl){
   stopExplain(body);
   var lis=[].slice.call(body.querySelectorAll(".steps li"));
   var texts=(data.structured&&data.structured.steps&&data.structured.steps.length)
-    ? data.structured.steps
+    ? data.structured.steps.map(stripLatex)
     : lis.map(function(li){ return li.textContent; });
   if(graphCtl) graphCtl.animate();
   if(!texts.length){ speakText(data.plainText||data.answer||""); return; }
@@ -1920,7 +2117,7 @@ function playExplain(body, data, graphCtl){
     lis.forEach(function(li){ li.classList.remove("playing"); });
     if(i>=texts.length){
       if(data.answer||(data.structured&&data.structured.finalAnswer))
-        speakText("Answer: "+((data.structured&&data.structured.finalAnswer)||data.answer));
+        speakText("Answer: "+stripLatex((data.structured&&data.structured.finalAnswer)||data.answer));
       return;
     }
     if(lis[i]){ lis[i].classList.add("playing"); lis[i].scrollIntoView({block:"nearest",behavior:"smooth"}); }
@@ -1931,18 +2128,99 @@ function playExplain(body, data, graphCtl){
   next();
 }
 
+
+/* ---- LaTeX / Overleaf export ---- */
+function texEscapeText(t){
+  // Escape plain-text parts, preserve $...$ maths segments as-is.
+  return String(t||"").split(/(\$[^$\n]+?\$|\\\[[\s\S]+?\\\])/g).map(function(part){
+    if(/^\$/.test(part)||/^\\\[/.test(part)) return part;
+    return part.replace(/\\/g,"\\textbackslash{}")
+      .replace(/([#%&_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}")
+      .replace(/\^/g,"\\textasciicircum{}")
+      .replace(/²/g,"$^2$").replace(/³/g,"$^3$").replace(/π/g,"$\\pi$")
+      .replace(/√/g,"$\\sqrt{}$").replace(/−/g,"-").replace(/×/g,"$\\times$")
+      .replace(/÷/g,"$\\div$").replace(/≤/g,"$\\le$").replace(/≥/g,"$\\ge$")
+      .replace(/≠/g,"$\\ne$").replace(/∞/g,"$\\infty$").replace(/θ/g,"$\\theta$");
+  }).join("");
+}
+function buildTex(data){
+  var st=data.structured||{};
+  if(st.latex && /\\documentclass/.test(st.latex)) return st.latex;
+  var steps=(st.steps&&st.steps.length)?st.steps
+    :(data.steps||[]).map(function(x){return String(x).replace(/<[^>]+>/g,"");});
+  var L=["\\documentclass[11pt]{article}",
+    "\\usepackage[margin=1in]{geometry}",
+    "\\usepackage{amsmath,amssymb}",
+    "\\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}",
+    "\\title{Mathxity Solution}","\\author{Mathxity (mathxity.com)}","\\date{}",
+    "\\begin{document}","\\maketitle",""];
+  if(st.problem||data.intro) L.push("\\section*{Problem}",
+    texEscapeText(st.problem||String(data.intro).replace(/<[^>]+>/g,"")),"");
+  if(st.formula) L.push("\\section*{Formula}",texEscapeText(st.formula),"");
+  if(steps.length){ L.push("\\section*{Steps}","\\begin{enumerate}");
+    steps.forEach(function(x){ L.push("\\item "+texEscapeText(x)); });
+    L.push("\\end{enumerate}",""); }
+  var ans=st.finalAnswer||data.answer||"";
+  if(ans) L.push("\\section*{Answer}","\\fbox{\\parbox{0.92\\linewidth}{"+texEscapeText(ans)+"}}","");
+  if(st.graph) L.push("\\section*{Graph}","Graph of $y = "+
+    String(st.graph.expression).replace(/\*/g,"\\cdot ")
+      .replace(/\^(\d+)/g,"^{$1}").replace(/sqrt/g,"\\sqrt")
+    +"$ (interactive graph in Mathxity chat).","");
+  if(st.quiz) L.push("\\section*{Try this}",texEscapeText(st.quiz.question),"",
+    "\\textit{Answer:} "+texEscapeText(st.quiz.answer),"");
+  if(!steps.length && data.aiText) L.push(texEscapeText(data.aiText),"");
+  L.push("\\vspace{1em}","\\noindent\\small Generated by Mathxity --- double-check important answers.",
+    "\\end{document}","");
+  return L.join("\n");
+}
+function downloadTex(data){
+  var blob=new Blob([buildTex(data)],{type:"application/x-tex;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="mathxity-solution.tex";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+  toast("LaTeX (.tex) downloaded");
+}
+function copyTex(data){
+  var tex=buildTex(data);
+  function done(){ toast("LaTeX copied — paste into Overleaf"); }
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=tex;
+    ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ toast("Copy failed — use ⬇ .tex instead"); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(tex).then(done,fallback);
+  else fallback();
+}
+function openInOverleaf(data){
+  // Official Overleaf snippet API: POST encoded_snip to overleaf.com/docs
+  var form=document.createElement("form");
+  form.method="POST"; form.action="https://www.overleaf.com/docs";
+  form.target="_blank"; form.rel="noopener"; form.style.display="none";
+  var input=document.createElement("input");
+  input.type="hidden"; input.name="encoded_snip";
+  input.value=encodeURIComponent(buildTex(data));
+  form.appendChild(input);
+  document.body.appendChild(form); form.submit(); form.remove();
+  toast("Opening in Overleaf…");
+}
+
 /* ---- PDF export: tiny dependency-free PDF writer (text) ---- */
 function downloadAnswerPdf(data){
   var st=data.structured||{};
   var lines=["Mathxity — step-by-step solution",""];
-  if(st.problem) lines.push("Problem: "+st.problem,"");
-  if(st.formula) lines.push("Formula: "+st.formula,"");
+  if(st.problem) lines.push("Problem: "+stripLatex(st.problem),"");
+  if(st.formula) lines.push("Formula: "+stripLatex(st.formula),"");
   var steps=(st.steps&&st.steps.length)?st.steps:(data.steps||[]).map(function(x){return String(x).replace(/<[^>]+>/g,"");});
-  steps.forEach(function(x,i){ lines.push((i+1)+". "+x); });
+  steps.forEach(function(x,i){ lines.push((i+1)+". "+stripLatex(x)); });
   var ans=st.finalAnswer||data.answer||"";
-  if(ans) lines.push("","Answer: "+ans);
+  if(ans) lines.push("","Answer: "+stripLatex(ans));
   if(st.graph) lines.push("","Graph: y = "+st.graph.expression);
-  if(st.quiz) lines.push("","Try this: "+st.quiz.question,"(Answer: "+st.quiz.answer+")");
+  if(st.quiz) lines.push("","Try this: "+stripLatex(st.quiz.question),"(Answer: "+stripLatex(st.quiz.answer)+")");
   if(!steps.length && data.aiText) lines=lines.concat(data.aiText.split("\n"));
   lines.push("","mathxity.com — double-check important answers.");
   /* wrap + sanitize to WinAnsi-ish ASCII */
@@ -1987,8 +2265,8 @@ function botMessageEl(data){
   var st=data.structured||null;
   if(st && !data.steps){
     data=Object.assign({},data,{
-      intro:st.problem?esc(st.problem):"",
-      steps:(st.steps||[]).map(function(x){ return esc(x); }),
+      intro:st.problem?richText(st.problem):"",
+      steps:(st.steps||[]).map(function(x){ return richText(x); }),
       answer:st.finalAnswer||"",
       plot:st.graph?st.graph.expression:null,
       graphOpts:st.graph||null,
@@ -2000,13 +2278,13 @@ function botMessageEl(data){
   var html="";
   if(data.aiText && !st) html+='<div class="ai-text">'+esc(data.aiText).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")+"</div>";
   if(data.intro) html+="<p>"+data.intro+"</p>";
-  if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+esc(st.formula)+"</div>";
+  if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+richText(st.formula)+"</div>";
   if(data.steps && data.steps.length){
     html+='<ol class="steps">';
     data.steps.forEach(function(x){ html+="<li>"+x+"</li>"; });
     html+="</ol>";
   }
-  if(data.plot) html+='<div class="plot-wrap"><canvas role="img" aria-label="Interactive graph of y = '+esc(data.plot)+'"></canvas>'+
+  if(data.plot && SETTINGS.graph) html+='<div class="plot-wrap"><canvas role="img" aria-label="Interactive graph of y = '+esc(data.plot)+'"></canvas>'+
     '<div class="graph-tools">'+
     '<label>a <input type="range" class="g-a" min="-3" max="3" step="0.1" value="1"><span class="g-av">1</span></label>'+
     '<label>shift x <input type="range" class="g-b" min="-5" max="5" step="0.5" value="0"><span class="g-bv">0</span></label>'+
@@ -2017,14 +2295,15 @@ function botMessageEl(data){
     '<button type="button" class="g-reset">Reset</button>'+
     '<span>Drag graph to pan · scroll to zoom</span></div></div>';
   if(data.answer)
-    html+='<div class="answer-box"><div class="label">Answer</div><div class="value">'+esc(data.answer)+"</div></div>";
+    html+='<div class="answer-box"><div class="label">Answer</div><div class="value">'+(st?richText(data.answer):esc(data.answer))+"</div></div>";
   if(st && st.quiz)
-    html+='<div class="quiz-box"><div class="label">Try this</div><div>'+esc(st.quiz.question)+
+    html+='<div class="quiz-box"><div class="label">Try this</div><div>'+richText(st.quiz.question)+
       '</div><button type="button" class="quiz-reveal">Show answer</button>'+
-      '<div class="quiz-answer" hidden>'+esc(st.quiz.answer)+"</div></div>";
+      '<div class="quiz-answer" hidden>'+richText(st.quiz.answer)+"</div></div>";
   body.innerHTML=html;
+  renderLatexIn(body);
   var graphCtl=null;
-  if(data.plot){
+  if(data.plot && SETTINGS.graph){
     var canvas=body.querySelector("canvas");
     requestAnimationFrame(function(){
       graphCtl=drawPlot(canvas,data.plot,data.graphOpts||{});
@@ -2055,6 +2334,9 @@ function botMessageEl(data){
   actionBtn("▶ Explain with voice",function(){ playExplain(body,data,graphCtl); });
   actionBtn("⏸ Stop",function(){ stopExplain(body); });
   actionBtn("⬇ PDF",function(){ downloadAnswerPdf(data); });
+  actionBtn("⬇ .tex",function(){ downloadTex(data); });
+  actionBtn("Copy LaTeX",function(){ copyTex(data); });
+  actionBtn("Open in Overleaf",function(){ openInOverleaf(data); });
   actionBtn("Copy answer",function(){
     var plain=(data.plainText||data.aiText||data.answer||"").trim();
     function done(){ toast("Answer copied"); }
@@ -2120,7 +2402,9 @@ function aiHistory(session){
 }
 
 function askAI(text,image,session){
-  var payload={message:text||"",history:aiHistory(session),mode:(typeof MODE!=="undefined"?MODE:"steps")};
+  var payload={message:text||"",history:aiHistory(session),
+    mode:(typeof MODE!=="undefined"?MODE:SETTINGS.mode),
+    settings:{answerLength:SETTINGS.answerLength,graph:SETTINGS.graph,language:SETTINGS.language}};
   if(image){ payload.fileBase64=image.base64; payload.fileMimeType=image.mimeType;
              payload.imageBase64=image.base64; payload.imageMimeType=image.mimeType; }
   var ctrl=("AbortController" in window)?new AbortController():null;
@@ -2202,7 +2486,7 @@ function clearPhoto(){
   $("photoInput").value="";
 }
 $("photoRemoveBtn").addEventListener("click",function(){ clearPhoto(); autoGrow(); inputEl.focus(); });
-$("photoBtn").addEventListener("click",function(){ $("photoInput").click(); });
+$("photoBtn").addEventListener("click",function(){ closeComposerMenus(); $("photoInput").click(); });
 $("photoInput").addEventListener("change",function(){
   var file=this.files && this.files[0];
   if(!file) return;
@@ -2267,22 +2551,37 @@ function renderSymbols(){
     grid.appendChild(b);
   });
 }
-function hideSymbols(){ $("symbolPad").hidden=true; $("plusBtn").setAttribute("aria-expanded","false"); }
-$("plusBtn").addEventListener("click",function(e){
-  e.stopPropagation();
-  var pad=$("symbolPad");
-  pad.hidden=!pad.hidden;
-  $("plusBtn").setAttribute("aria-expanded",String(!pad.hidden));
+function hideSymbols(){ $("symbolPad").hidden=true; }
+function closeComposerMenus(){
+  ["attachMenu","modeMenu"].forEach(function(id){ var m=$(id); if(m) m.hidden=true; });
+  $("plusBtn").setAttribute("aria-expanded","false");
+  $("modeBtn").setAttribute("aria-expanded","false");
+}
+function toggleMenu(menuId,btnId){
+  var m=$(menuId), was=m.hidden;
+  closeComposerMenus(); hideSymbols();
+  m.hidden=!was;
+  $(btnId).setAttribute("aria-expanded",String(was));
+}
+$("plusBtn").addEventListener("click",function(e){ e.stopPropagation(); toggleMenu("attachMenu","plusBtn"); });
+$("modeBtn").addEventListener("click",function(e){ e.stopPropagation(); toggleMenu("modeMenu","modeBtn"); });
+document.querySelectorAll(".mode-opt2").forEach(function(opt){
+  opt.addEventListener("click",function(){ setMode(opt.dataset.mode,true); closeComposerMenus(); inputEl.focus(); });
 });
 document.addEventListener("click",function(e){
-  if(!$("symbolPad").hidden && !$("symbolPad").contains(e.target)) hideSymbols();
+  if(!$("symbolPad").hidden && !$("symbolPad").contains(e.target) &&
+     e.target.id!=="mathInputBtn") hideSymbols();
+  if(!e.target.closest || !e.target.closest(".composer-tools")) closeComposerMenus();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ closeComposerMenus(); hideSymbols(); closeSettings(); }
 });
 
 /* voice */
 $("micBtn").addEventListener("click",function(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast("Voice input isn't available in this browser — type your question instead."); return; }
-  var rec=new SR(); rec.lang="en-US"; rec.interimResults=false;
+  var rec=new SR(); rec.lang=LANG_LOCALE[SETTINGS.language]||"en-US"; rec.interimResults=false;
   toast("Listening… ask your maths question");
   rec.onresult=function(ev){
     inputEl.value=ev.results[0][0].transcript; autoGrow(); inputEl.focus();
@@ -2293,17 +2592,7 @@ $("micBtn").addEventListener("click",function(){
 
 /* answer-style tabs */
 document.querySelectorAll(".model-opt").forEach(function(opt){
-  opt.addEventListener("click",function(){
-    MODE=opt.dataset.mode;
-    document.querySelectorAll(".model-opt").forEach(function(o){
-      o.setAttribute("aria-checked",String(o===opt));
-    });
-    toast(MODE==="quick"?"Quick answers on — just the result."
-        :MODE==="simple"?"Simple explanations on."
-        :MODE==="advanced"?"Advanced on — stronger model for hard problems, with graph + voice explain."
-        :"Step-by-step working on.");
-    inputEl.focus();
-  });
+  opt.addEventListener("click",function(){ setMode(opt.dataset.mode,true); inputEl.focus(); });
 });
 
 /* sidebar tools, landing cards, pricing */
@@ -2328,10 +2617,8 @@ document.querySelectorAll(".pro-btn").forEach(function(b){
   });
 });
 $("mathInputBtn").addEventListener("click",function(e){
-  e.stopPropagation();
-  var pad=$("symbolPad");
-  pad.hidden=!pad.hidden;
-  $("plusBtn").setAttribute("aria-expanded",String(!pad.hidden));
+  e.stopPropagation(); closeComposerMenus();
+  var pad=$("symbolPad"); pad.hidden=!pad.hidden; inputEl.focus();
 });
 $("collapseBtn").addEventListener("click",closeSidebar);
 
@@ -2348,6 +2635,44 @@ $("overlay").addEventListener("click",closeSidebar);
 $("newChatBtn").addEventListener("click",function(){ newChat(); closeSidebar(); });
 $("searchInput").addEventListener("input",function(){ renderHistory(this.value); });
 
+
+/* theme toggle + settings panel */
+function closeSettings(){ var o=$("settingsOverlay"); if(o) o.hidden=true; }
+$("themeBtn").addEventListener("click",function(){
+  SETTINGS.theme=effectiveTheme()==="dark"?"light":"dark";
+  saveSettings(); applyTheme(); syncSettingsUI();
+  toast(SETTINGS.theme==="dark"?"Dark mode on.":"White mode on.");
+});
+$("settingsBtn").addEventListener("click",function(){
+  syncSettingsUI(); $("settingsOverlay").hidden=false; $("settingsClose").focus();
+});
+$("settingsClose").addEventListener("click",closeSettings);
+$("settingsOverlay").addEventListener("click",function(e){
+  if(e.target===this) closeSettings(); });
+function segWire(id,apply){
+  document.querySelectorAll("#"+id+" button").forEach(function(b){
+    b.addEventListener("click",function(){ apply(b.dataset.val); saveSettings(); syncSettingsUI(); });
+  });
+}
+segWire("setTheme",function(v){ SETTINGS.theme=v; applyTheme(); });
+segWire("setMode",function(v){ setMode(v,true); });
+segWire("setLength",function(v){ SETTINGS.answerLength=v; toast("Answer length: "+v+"."); });
+$("setVoice").addEventListener("change",function(){
+  SETTINGS.voice=this.checked; saveSettings();
+  if(!this.checked && "speechSynthesis" in window) speechSynthesis.cancel();
+  toast(this.checked?"Voice explain on.":"Voice explain off."); });
+$("setGraph").addEventListener("change",function(){
+  SETTINGS.graph=this.checked; saveSettings(); renderMessages();
+  toast(this.checked?"Graph on.":"Graph off."); });
+$("setVoiceSpeed").addEventListener("input",function(){
+  SETTINGS.voiceSpeed=parseFloat(this.value); saveSettings(); syncSettingsUI(); });
+$("setLanguage").addEventListener("change",function(){
+  SETTINGS.language=this.value; saveSettings();
+  toast("Language: "+this.options[this.selectedIndex].text+"."); });
+if(window.matchMedia) matchMedia("(prefers-color-scheme: dark)")
+  .addEventListener("change",function(){ if(SETTINGS.theme==="system") applyTheme(); });
+applyTheme(); setMode(SETTINGS.mode,false); syncSettingsUI();
+
 renderSuggestions();
 renderSymbols();
 renderHistory("");
@@ -2360,5 +2685,56 @@ z.addEventListener("dragleave",function(){z.style.borderColor="";});
 z.addEventListener("drop",function(ev){ev.preventDefault();z.style.borderColor="";var f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];if(!f)return;var i=document.getElementById("photoInput");try{var dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event("change"));}catch(e){i.click();}});
 })();
 </script>
+
+  <div class="settings-overlay" id="settingsOverlay" hidden>
+    <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-head"><h2 id="settingsTitle">Settings</h2>
+        <button class="settings-close" id="settingsClose" type="button" aria-label="Close settings">&times;</button></div>
+      <p style="color:var(--text-2);font-size:13.5px;margin:0">Saved on this device automatically.</p>
+
+      <div class="set-group"><h3>Theme</h3><p>White, dark, or follow your device.</p>
+        <div class="seg" id="setTheme" role="radiogroup" aria-label="Theme">
+          <button type="button" role="radio" data-val="light">☀ White</button>
+          <button type="button" role="radio" data-val="dark">🌙 Dark</button>
+          <button type="button" role="radio" data-val="system">System</button>
+        </div></div>
+
+      <div class="set-group"><h3>Model mode</h3><p>How Mathxity answers. Advanced uses the stronger model.</p>
+        <div class="seg" id="setMode" role="radiogroup" aria-label="Model mode">
+          <button type="button" role="radio" data-val="steps">Step-by-step</button>
+          <button type="button" role="radio" data-val="quick">Quick</button>
+          <button type="button" role="radio" data-val="simple">Simple</button>
+          <button type="button" role="radio" data-val="advanced">Advanced</button>
+        </div></div>
+
+      <div class="set-group"><h3>Voice</h3><p>Spoken step-by-step explanations.</p>
+        <div class="set-row"><label for="setVoice">Voice explain</label>
+          <span class="switch"><input type="checkbox" id="setVoice"><i></i></span></div>
+        <div class="set-row"><label for="setVoiceSpeed">Voice speed</label>
+          <span class="set-val" id="voiceSpeedVal">1.00×</span></div>
+        <input class="set-range" type="range" id="setVoiceSpeed" min="0.7" max="1.4" step="0.05" value="1"
+          aria-label="Voice speed"></div>
+
+      <div class="set-group"><h3>Answer length</h3><p>How much working to show.</p>
+        <div class="seg" id="setLength" role="radiogroup" aria-label="Answer length">
+          <button type="button" role="radio" data-val="short">Short</button>
+          <button type="button" role="radio" data-val="normal">Normal</button>
+          <button type="button" role="radio" data-val="detailed">Detailed</button>
+        </div></div>
+
+      <div class="set-group"><h3>Graph</h3><p>Interactive graph with function answers.</p>
+        <div class="set-row"><label for="setGraph">Show graph</label>
+          <span class="switch"><input type="checkbox" id="setGraph"><i></i></span></div></div>
+
+      <div class="set-group" style="border-bottom:0"><h3>Language</h3>
+        <p>Explanation and voice language. Math notation stays the same.</p>
+        <select class="set-select" id="setLanguage" aria-label="Language">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="gu">ગુજરાતી (Gujarati)</option>
+        </select></div>
+    </div>
+  </div>
 </body>
 </html>
