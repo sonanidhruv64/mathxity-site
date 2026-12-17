@@ -2697,7 +2697,10 @@ function botMessageEl(data){
   if(st && !data.steps){
     data=Object.assign({},data,{
       intro:st.problem?mdBlock(st.problem):"",
-      steps:(st.steps||[]).map(function(x){ return mdBlock(x); }),
+      steps:(st.steps||[]).flatMap(function(x){
+        return String(x).split(/\n(?=\s*(?:\*\*)?(?:Remember|Given|What next)\b)/i)
+          .map(function(part){ return mdBlock(part); });
+      }),
       answer:st.finalAnswer||"",
       plot:st.graph?st.graph.expression:null,
       graphOpts:st.graph||null,
@@ -2709,7 +2712,9 @@ function botMessageEl(data){
   var html="";
   if(data.aiText && !st) html+='<div class="ai-text">'+mdBlock(data.aiText)+"</div>";
   if(data.intro) html+=st?data.intro:"<p>"+data.intro+"</p>";
-  if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+
+  var _stText=((st&&st.steps)||[]).join(" ");
+  var _hideFormula = st && /factor/i.test(_stText) && /b\^?2\s*-\s*4ac|sqrt\{b|quadratic formula/i.test(String(st.formula||""));
+  if(st && st.formula && !_hideFormula) html+='<div class="formula-box"><div class="label">Formula</div>'+
     richText(String(st.formula).replace(/^\s*\*{0,2}Formula\s*[:：]?\s*\*{0,2}\s*[:：]?\s*/i,""))+"</div>";
   if(data.steps && data.steps.length){
     var numbered=[], extras=[];
