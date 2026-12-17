@@ -28,5 +28,31 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/topics/:slug/",
+      "destination": "/api/seo?prefix=topics&slug=:slug"
+    },
+    {
+      "source": "/topics/:slug",
+      "destination": "/api/seo?prefix=topics&slug=:slug"
+    },
+    {
+      "source": "/formulas/:slug/",
+      "destination": "/api/seo?prefix=formulas&slug=:slug"
+    },
+    {
+      "source": "/formulas/:slug",
+      "destination": "/api/seo?prefix=formulas&slug=:slug"
+    },
+    {
+      "source": "/sat/:slug/",
+      "destination": "/api/seo?prefix=sat&slug=:slug"
+    },
+    {
+      "source": "/sat/:slug",
+      "destination": "/api/seo?prefix=sat&slug=:slug"
+    }
   ]
 }
