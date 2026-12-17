@@ -278,7 +278,11 @@
   .formula-box .label{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
   .steps li.playing{background:rgba(30,144,232,.12);border-radius:10px}
   .latex-math{overflow-wrap:anywhere}
-  .latex-display{display:block;text-align:center;overflow-x:auto;padding:6px 0}
+  .latex-display{display:block;text-align:center;overflow-x:auto;overflow-y:hidden;padding:6px 0;max-width:100%}
+  .latex-display .katex-display{margin:0;padding:2px 4px}
+  .answer-box,.formula-box,.remember-box,.given-box{overflow-x:auto;max-width:100%}
+  .steps li,.bot-body p{overflow-wrap:break-word}
+  @media (max-width:640px){ .katex{font-size:1em} .answer-box .value{font-size:15.5px} }
   .formula-box .katex,.answer-box .katex{font-size:1.08em}
   .quiz-box{margin:12px 0 4px;padding:12px 14px;border:1px dashed var(--blue);border-radius:12px}
   .quiz-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
@@ -1022,8 +1026,19 @@ function texWordsToText(tex){
    command itself in $...$, never the whole sentence — wrapping the whole
    sentence put every word in math mode and jammed them together. */
 function wrapBareLatex(seg){
-  return seg.replace(/\\(dfrac|tfrac|frac|sqrt)\{[^{}]*\}(\{[^{}]*\})?|\\(pm|mp|times|div|cdot|pi|theta|alpha|beta|gamma|lambda|le|ge|ne|approx|infty|circ)\b/g,
+  /* matrices/vectors first: \begin{pmatrix}1\\1\end{pmatrix} */
+  seg=seg.replace(/\\begin\{(pmatrix|bmatrix|vmatrix|matrix|cases)\}[\s\S]*?\\end\{\1\}/g,
     function(m){ return "$"+m+"$"; });
+  /* only touch text outside $...$ so wrapped maths is never re-wrapped */
+  return seg.split(/(\$[^$]+\$)/g).map(function(part){
+    if(/^\$[^$]+\$$/.test(part)) return part;
+    part=part.replace(/\\[a-zA-Z]+(\{[^{}]*\}){0,2}/g,function(m){ return "$"+m+"$"; });
+    /* braced exponents/subscripts: e^{-x^2}, x_{1} */
+    part=part.split(/(\$[^$]+\$)/g).map(function(p2){
+      return /^\$[^$]+\$$/.test(p2)?p2:p2.replace(/([A-Za-z0-9)\]])([\^_])\{([^{}]*)\}/g,"$$$1$2{$3}$$");
+    }).join("");
+    return part;
+  }).join("");
 }
 function mdInlineEsc(seg){
   return esc(seg)
@@ -2669,20 +2684,23 @@ function newChat(){
 var answering=false;
 var attachedPhoto=null; /* {base64,mimeType,dataUrl,name} */
 
-function aiHistory(session){
+function aiHistory(session,currentText){
   var out=[];
   session.messages.forEach(function(m){
     if(m.role==="user" && m.text) out.push({role:"user",text:m.text});
-    else if(m.role==="bot" && m.data){
+    else if((m.role==="assistant"||m.role==="bot") && m.data){
       var t=m.data.aiText||m.data.plainText||m.data.answer||"";
-      if(t) out.push({role:"assistant",text:t});
+      if(t) out.push({role:"assistant",text:String(t).slice(0,1500)});
     }
   });
-  return out.slice(-12);
+  /* current question is already in session and sent as message: don't send twice */
+  if(out.length&&out[out.length-1].role==="user"&&currentText&&
+     out[out.length-1].text.trim()===String(currentText).trim()) out.pop();
+  return out.slice(-8);
 }
 
 function askAI(text,image,session){
-  var payload={message:text||"",history:aiHistory(session),
+  var payload={message:text||"",history:aiHistory(session,text),
     mode:(typeof MODE!=="undefined"?MODE:SETTINGS.mode),
     settings:{answerLength:SETTINGS.answerLength,graph:SETTINGS.graph,language:SETTINGS.language}};
   if(image){ payload.fileBase64=image.base64; payload.fileMimeType=image.mimeType;
