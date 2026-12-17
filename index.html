@@ -1779,10 +1779,116 @@ function solveEquation(exprText, original){
   return null;
 }
 
+var LAST_PRACTICE=null, PENDING_QUIZ=null;
 function answerQuestion(raw, context){
-  var text = raw.trim();
+  var text = raw.trim()
+    .replace(/\bderivitive\b/gi,"derivative").replace(/\bintgral\b/gi,"integral")
+    .replace(/\bsolv\b/gi,"solve").replace(/\bsqaure\b/gi,"square")
+    .replace(/\bpersent\b/gi,"percent").replace(/^SAT\s*:\s*/i,"").replace(/\bx square(d)?\b/gi,"x^2").replace(/\bx cube(d)?\b/gi,"x^3");
   var lower = text.toLowerCase().replace(/[?!.]+$/,"").trim();
 
+
+
+  /* ---- intent router: follow-ups, modes, product, feelings (never dead-end) ---- */
+  var ctxAll = (String(context||"")+" "+lower).toLowerCase();
+  function optionsReply(intro){
+    return {intro:intro, steps:[
+      "A. Solve it — type the problem, e.g. "+mathSpan("solve x² - 5x + 6 = 0"),
+      "B. Practice questions — "+mathSpan("give me 10 questions"),
+      "C. Explain a topic — "+mathSpan("explain derivatives"),
+      "D. Graph it — "+mathSpan("plot y = x² - 2x")],
+      answer:"Reply A, B, C or D — or type your question"};
+  }
+  if(/^[abcd][.!]?$/.test(lower)){
+    if(lower[0]==="b") return answerQuestion("give me 10 practice questions", context);
+    if(lower[0]==="d") return reply("Here's a graph to start — send me any function and I'll plot yours:",["Parabola opening upwards, vertex at (1, -1), roots x=0 and x=2."],"y = x² - 2x",{plot:"x^2-2x"});
+    if(lower[0]==="a") return {intro:"Perfect — send me the problem and I'll solve it step by step.",steps:["Example: "+mathSpan("solve 3x - 7 = 2x + 4"),"Or snap a photo of it with the + button."],answer:"Type your problem below ↓"};
+    return {intro:"Which topic shall I explain from zero?",steps:["Try: "+mathSpan("explain derivatives"),"Or: "+mathSpan("explain percentages"),"Or: "+mathSpan("explain quadratics")],answer:"Type a topic below ↓"};
+  }
+  if(/\b(price|pro|family|login|log in|sign in|sign up|free|limit|quota|premium|pay)\b/.test(lower) && !/\d+\s*[+\-*/x=]/.test(lower)){
+    return {intro:"Happy to help with that:",steps:[
+      "Free: 30 AI questions/day, step-by-step answers, graphing and photo upload.",
+      "Pro: $6.99/month — unlimited questions, saved history, SAT/ACT prep (payment coming soon).",
+      "Family: $9.99/month for up to 3 kids.",
+      "Sign-in is optional (Google or email) to sync chats; everything works signed-out. Login trouble? Try Google sign-in or Forgot password."],
+      answer:"Want to solve, practice, or learn a topic next?"};
+  }
+  if(/\b(useless|stupid|hate|frustrated|scared|stressed|exam tomorrow|panic)\b/.test(lower)){
+    return {intro:"I'm sorry — let's fix this together, one small step at a time. You've got this.",steps:[
+      "A. Explain it simpler, from zero","B. Practice questions, easy first",
+      "C. A revision plan for your exam","D. Just a hint, not the full answer"],
+      answer:"Reply A, B, C or D — or tell me the topic"};
+  }
+  if(/\b(write|essay|story|poem|history|code|python|translate this)\b/.test(lower) && !/\d/.test(lower)){
+    return optionsReply("I specialize in math, so I'll be best there — but let's turn it into math practice or a word problem:");
+  }
+  if(/area of a circle/.test(lower) && !/\d/.test(lower)){
+    return {intro:"Almost there — I just need the radius.",steps:["Formula: A = πr²","Example: "+mathSpan("area of a circle radius 7")+" → 49π ≈ 153.9"],answer:"What's the radius?"};
+  }
+  if(/\b(spanish|español)\b/.test(lower)){ SETTINGS.language="es"; saveSettings();
+    return {intro:"¡Claro! Ahora te explico en español.",steps:["Envíame tu problema, por ejemplo: "+mathSpan("derivative of x³ + 2x")],answer:"Escribe tu pregunta ↓"}; }
+  if(/\b(gujarati)\b/.test(lower)){ SETTINGS.language="gu"; saveSettings();
+    return {intro:"ચોક્કસ! હવે હું ગુજરાતીમાં સમજાવીશ.",steps:["તમારો પ્રશ્ન મોકલો, દા.ત. "+mathSpan("solve x² - 5x + 6 = 0")],answer:"તમારો પ્રશ્ન લખો ↓"}; }
+  if(/\b(hindi|hinglish)\b/.test(lower) || /samajh nahi/.test(lower)){ SETTINGS.language="hi"; saveSettings();
+    return {intro:"Bilkul! Ab main Hindi mein samjhaunga, step by step.",steps:["Apna question bhejo, jaise: "+mathSpan("solve x² - 5x + 6 = 0")],answer:"Question likho ↓"}; }
+  if(PENDING_QUIZ && /^-?[\d.]/.test(lower)){
+    var given=parseFloat(lower), correct=PENDING_QUIZ;
+    PENDING_QUIZ=null;
+    var okQ = Math.abs(given-correct.value)<0.01;
+    return {intro: okQ ? "Correct! Well done." : "Not quite — good try.",
+      steps:[correct.q+" → answer is "+correct.answer+"."],
+      answer:"Want another? Reply: quiz me / harder / easier"};
+  }
+  if(/\b(quiz me|test me)\b/.test(lower)){
+    var quizBank=[["What is 15% of 240?",36,"36"],["Solve 2x + 5 = 15. x = ?",5,"5"],["Derivative of x³ at x=1?",3,"3"],["Slope through (1,2) and (5,10)?",2,"2"],["log₂ 32 = ?",5,"5"]];
+    var pick=quizBank[Math.floor(Math.random()*quizBank.length)];
+    PENDING_QUIZ={q:pick[0],value:pick[1],answer:pick[2]};
+    return {intro:"Quiz time — one question, no answer until you try:",steps:[pick[0]],answer:"Type your answer ↓"};
+  }
+  if(/^(answers?|answer key)[.!]?$/.test(lower)){
+    if(LAST_PRACTICE) return {intro:"Here's the answer key:",steps:LAST_PRACTICE.map(function(q,i){return (i+1)+") "+q[0]+" → "+q[1];}),answer:"Want harder, easier, or one solved step by step?"};
+    return optionsReply("I don't have a practice set open yet — let's make one:");
+  }
+  var solveQM=lower.match(/solve q(?:uestion)?\s*(\d+)/);
+  if(solveQM && LAST_PRACTICE && LAST_PRACTICE[+solveQM[1]-1]){
+    var sq=LAST_PRACTICE[+solveQM[1]-1];
+    return {intro:"Solving Q"+solveQM[1]+": "+sq[0],steps:["Work it with the standard method for this topic, one step at a time.","Check by substituting back."],answer:sq[1]};
+  }
+  if(/\b(hint|clue)\b/.test(lower) || /don'?t (give|tell).*(answer)/.test(lower)){
+    return {intro:"Hint only — no answer, promise:",steps:[
+      /derivative|dy\/dx/.test(ctxAll)?"Power rule: bring the power down in front, then reduce the power by 1. Try the first term only.":
+      /quadratic|x²/.test(ctxAll)?"Find two numbers that multiply to c and add to b. What pair works?":
+      /integral/.test(ctxAll)?"Reverse the power rule: increase the power by 1, then divide by the new power.":
+      "Write what is given, name the formula that connects it, and do just the first step."],
+      answer:"Try that step and show me — I'll check it"};
+  }
+  if(/\b(check my answer|is .+ correct|my answer is|i got)\b/.test(lower)){
+    return {intro:"Good — checking your own answer is exactly how you learn.",steps:[
+      "Substitute your value back into the original problem.","If both sides match, you're correct. If not, the first line where they stop matching is where to look.",
+      "Send me your working and I'll pinpoint the exact step."],
+      answer:"Paste your working, or reply: explain more"};
+  }
+  if(/\b(teach me|from zero|explain .+ simply|like i'?m 10|formula sheet|flashcards?|revision plan|study plan|summarize|notes)\b/.test(lower)){
+    return {intro:"Let's learn it properly, step by step:",steps:[
+      "1. The big idea in one line — what this topic is for.",
+      "2. One worked example, slowly.",
+      "3. You try one (I'll check it).",
+      "4. Recap + formula to remember.",
+      "Tell me the topic and your level, e.g. "+mathSpan("teach me quadratics, grade 9")+" or "+mathSpan("SAT revision plan, exam in 7 days")],
+      answer:"Which topic, and when is your exam?"};
+  }
+  if(/^(explain more|i don'?t understand|not understand|why|another method|next|continue|ok|okay|\?)[.!?]?$/.test(lower)){
+    if(context) return {intro:"Of course — let's go slower on: "+context,steps:[
+      "Think of it like this: do one small move at a time, and check each line before the next.",
+      "Tell me which step lost you — e.g. "+mathSpan("step 2")+" — and I'll redo only that part with a simpler example."],
+      answer:"Which step shall I redo? Or reply: hint / practice / easier"};
+    return optionsReply("Happy to — what shall we work on?");
+  }
+  if(/^graph it[.!]?$/.test(lower)){
+    var fnM=String(context||"").match(/(?:y\s*=\s*)?([0-9x+\-*/^().\s]+)$/i);
+    var expr=(fnM&&/x/.test(fnM[1]))?fnM[1].trim():"x^2-2x";
+    return reply("Here's the graph:",["Drag to pan, scroll to zoom. Send any function to plot yours."],"y = "+expr,{plot:expr});
+  }
 
   /* practice questions / follow-ups: infer from context, never refuse */
   var practiceIntent = /\b(questions?|problems?|practice)\b/.test(lower) && /\b(give|make|generate|create|more|similar|kind|like|another|practice)\b/.test(lower)
@@ -1805,11 +1911,12 @@ function answerQuestion(raw, context){
     } else { topic="mixed math";
       bank=[["Solve 3x − 7 = 2x + 4","x=11"],["Derivative of x³ + 2x","3x² + 2"],["15% of 240","36"],["Integral of x² from 0 to 3","9"],["Solve x² − 5x + 6 = 0","x=2 or 3"],["3/4 + 5/6","19/12"],["Mean of 4, 8, 15, 16","10.75"],["Slope through (1,2) and (5,10)","2"],["Area of a circle radius 7","49π ≈ 153.9"],["Hypotenuse with legs 3 and 4","5"],["log₂ 32","5"],["Solve 2x + 5 = 15","x=5"]];
     }
-    var qs = bank.slice(0, count);
-    return { intro:"Got it — here are " + count + " " + topic + " questions like that. Try them first:",
-      steps: qs.map(function(q,i){ return (i+1) + ". " + mathSpan(q[0]); })
-        .concat(["Answer key: " + qs.map(function(q,i){ return (i+1) + ") " + q[1]; }).join(" · ")]),
-      answer:"Want harder, easier, or one solved step by step? Reply: harder / easier / solve Q1" };
+    var ordered = /harder/.test(lower) ? bank.slice().reverse() : bank;
+    var qs = ordered.slice(0, Math.min(count, ordered.length));
+    LAST_PRACTICE = qs;
+    return { intro:"Got it — here are " + qs.length + " " + topic + " questions" + (/harder/.test(lower)?" (harder level)":/easier/.test(lower)?" (easier level)":"") + " like that. Try them first — answers hidden:",
+      steps: qs.map(function(q,i){ return (i+1) + ". " + mathSpan(q[0]); }),
+      answer:"Reply: answers / solve Q1 / harder / easier" };
   }
 
   /* greetings / meta */
