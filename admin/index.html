@@ -1,1 +1,32 @@
-<!doctype html><title>Mathxity Admin</title><h1>Mathxity Admin</h1><p>Owner only. Sign in on Mathxity first.</p><ul><li><a href="https://dashboard.stripe.com">Stripe payments</a></li><li><a href="https://supabase.com/dashboard/project/ntlklbmxtokkuagsznlp">Users / chats / progress</a></li><li><a href="https://vercel.com">Site / errors</a></li><li><a href="/">Mathxity</a></li></ul>
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mathxity Admin</title>
+<style>body{font-family:system-ui;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.6}
+.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:12px 0}
+.num{font-size:28px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}</style>
+<h1>Mathxity Admin</h1><p>Owner only. Sign in on Mathxity first, then reload this page.</p>
+<div class="grid" id="stats"><div class="card">Loading live stats…</div></div>
+<div class="card"><b>Owner links</b><ul>
+<li><a href="https://dashboard.stripe.com">Stripe payments</a></li>
+<li><a href="https://supabase.com/dashboard/project/ntlklbmxtokkuagsznlp">Supabase users / chats / progress</a></li>
+<li><a href="https://vercel.com">Vercel site / errors</a></li>
+<li><a href="/">Mathxity</a> · <a href="/calculators/">Calculators</a></li></ul>
+<p>Gemini billing: $5 prepay / $5 cap / auto-reload off. Stripe Pro/Family links after activation.</p></div>
+<script>
+(function(){
+  var token=null;
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i);
+    if(/supabase.*auth/i.test(k)){ var v=JSON.parse(localStorage.getItem(k));
+      token=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)); if(token)break; } } }catch(e){}
+  var box=document.getElementById('stats');
+  if(!token){ box.innerHTML='<div class="card">Not signed in — sign in on <a href="/">Mathxity</a> as owner, then reload.</div>'; return; }
+  fetch('/api/admin-stats',{headers:{Authorization:'Bearer '+token}})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.error){ box.innerHTML='<div class="card">'+d.error+'</div>'; return; }
+      box.innerHTML=[['Users',d.users],['Premium',d.premium],['Chats',d.chats],
+        ['Messages',d.messages],['Messages today',d.messagesToday]]
+        .map(function(x){return '<div class="card"><div class="num">'+(x[1]==null?'—':x[1])+'</div>'+x[0]+'</div>';}).join('')
+        +'<div class="card">'+(d.note||'')+'</div>';
+    }).catch(function(){ box.innerHTML='<div class="card">Stats unavailable.</div>'; });
+})();
+</script>
