@@ -7,10 +7,30 @@ const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 function fmt(n){ if(!isFinite(n)) return String(n); if(Math.abs(n-Math.round(n))<1e-10) return String(Math.round(n)); return String(Math.round(n*1e6)/1e6); }
 function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=a%b; a=b; b=t; } return a||1; }
 function evalExpr(expr,x){
-  var s=String(expr).toLowerCase().replace(/\^/g,'**').replace(/(\d)(x|\()/g,'$1*$2').replace(/(x|\))(\d|\()/g,'$1*$2');
-  if(!/^[0-9x+\-*/().\s*a-z]*$/.test(s)) throw new Error('Use numbers, x, + - * / ^ ( ) and sin cos tan sqrt exp log ln pi e.');
-  var f=new Function('x','sin','cos','tan','sqrt','exp','log','ln','abs','pi','e','return ('+s+');');
-  return f(x,Math.sin,Math.cos,Math.tan,Math.sqrt,Math.exp,Math.log10,Math.log,Math.abs,Math.PI,Math.E);
+  var s=String(expr).toLowerCase().replace(/\s+/g,'')
+    .replace(/(\d)(x|\(|sin|cos|tan|sqrt|exp|log|ln|abs|pi)/g,'$1*$2')
+    .replace(/(x|\))(\d|\(|x)/g,'$1*$2');
+  var i=0;
+  function peek(){return s[i];}
+  function parseExpr(){var v=parseTerm();while(peek()==='+'||peek()==='-'){var op=s[i++];var r=parseTerm();v=op==='+'?v+r:v-r;}return v;}
+  function parseTerm(){var v=parsePow();while(peek()==='*'||peek()==='/'){var op=s[i++];var r=parsePow();v=op==='*'?v*r:v/r;}return v;}
+  function parsePow(){var v=parseUnary();if(peek()==='^'){i++;v=Math.pow(v,parsePow());}return v;}
+  function parseUnary(){if(peek()==='-'){i++;return -parseUnary();}if(peek()==='+'){i++;return parseUnary();}return parseAtom();}
+  function parseAtom(){
+    if(peek()==='('){i++;var v=parseExpr();if(peek()!==')')throw new Error('Missing )');i++;return v;}
+    var m=s.slice(i).match(/^(sin|cos|tan|sqrt|exp|log|ln|abs)/);
+    if(m){i+=m[1].length;var a=parseAtom();
+      return {sin:Math.sin,cos:Math.cos,tan:Math.tan,sqrt:Math.sqrt,exp:Math.exp,log:Math.log10,ln:Math.log,abs:Math.abs}[m[1]](a);}
+    if(s.startsWith('pi',i)){i+=2;return Math.PI;}
+    if(peek()==='x'){i++;return x;}
+    if(peek()==='e'){i++;return Math.E;}
+    var n=s.slice(i).match(/^\d*\.?\d+/);
+    if(n){i+=n[0].length;return parseFloat(n[0]);}
+    throw new Error('Use numbers, x, + - * / ^ ( ) and sin cos tan sqrt exp log ln pi e.');
+  }
+  var v=parseExpr();
+  if(i<s.length) throw new Error('Could not read that function — check the expression.');
+  return v;
 }
 function erf(x){ var s=x<0?-1:1; x=Math.abs(x); var t=1/(1+0.3275911*x);
   var y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return s*y; }
