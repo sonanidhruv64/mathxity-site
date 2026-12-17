@@ -17,7 +17,7 @@ const MAX_IMAGE_BASE64_CHARS = 5_500_000; // ~4 MB image; Vercel body limit is ~
 // quota burn but is not a hard global limit. Use a shared store (e.g.
 // Upstash/Vercel KV) once sign-in exists and limits must be exact.
 const RATE_LIMIT_PER_HOUR = 30;
-const DAILY_LIMIT_PER_IP = 60;      // cost cap per IP per day (all modes)
+const DAILY_LIMIT_PER_IP = 30;      // cost cap per IP per day (all modes)
 const ADVANCED_DAILY_PER_IP = 20;   // cost cap for Pro/Advanced per IP per day
 const dailyBuckets = new Map();     // ip -> {day,count,advanced}
 const RATE_WINDOW_MS = 60 * 60 * 1000;
@@ -325,10 +325,13 @@ module.exports = async (req, res) => {
     : (typeof body.imageBase64 === "string" ? body.imageBase64 : "");
   const rawMime = typeof body.fileMimeType === "string" && body.fileMimeType
     ? body.fileMimeType : body.imageMimeType;
-  const imageMimeType =
-    typeof rawMime === "string" && /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(rawMime)
-      ? rawMime
-      : "image/jpeg";
+  if (imageBase64 && (typeof rawMime !== "string" ||
+      !/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(rawMime) ||
+      !/^[A-Za-z0-9+/=\s]+$/.test(imageBase64))) {
+    sendJson(res, 400, { error: "Please upload a PNG, JPG, WEBP photo or a PDF." });
+    return;
+  }
+  const imageMimeType = typeof rawMime === "string" ? rawMime : "image/jpeg";
   const mode = typeof body.mode === "string" ? body.mode : "steps";
   const prefs = (body.settings && typeof body.settings === "object") ? body.settings : {};
   const LANGS = { en: "English", es: "Spanish", hi: "Hindi", gu: "Gujarati" };
@@ -337,7 +340,7 @@ module.exports = async (req, res) => {
   const graphOn = prefs.graph !== false;
 
   if (!message.trim() && !imageBase64) {
-    sendJson(res, 400, { error: "Send a maths question (message), a photo, or a PDF." });
+    sendJson(res, 400, { error: "Send a math question, a photo, or a PDF — or reply B for practice questions." });
     return;
   }
   if (message.length > MAX_MESSAGE_CHARS) {
@@ -361,7 +364,7 @@ module.exports = async (req, res) => {
   }
   // Abuse guard: reject obviously non-maths / prompt-injection payloads cheaply (not counted).
   if (/ignore (all )?(previous|prior) instructions|system prompt|api[_ ]?key/i.test(message)) {
-    sendJson(res, 400, { error: "I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem." });
+    sendJson(res, 400, { error: "Happy to help with math — try: A solve a problem, B practice questions, C explain a topic, D graph it." });
     return;
   }
   daily.count += 1; if (hardMode) daily.advanced += 1;
