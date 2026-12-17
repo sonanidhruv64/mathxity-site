@@ -445,7 +445,25 @@
   .photo-preview .photo-name{font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
   .photo-preview .photo-remove{border:1px solid var(--border,#ddd);background:transparent;border-radius:999px;width:26px;height:26px;cursor:pointer;line-height:1}
   .msg-user .bubble img.user-photo{display:block;max-width:260px;max-height:260px;border-radius:12px;margin-bottom:6px}
-  .ai-text{white-space:pre-wrap;word-break:break-word}
+  .ai-text{word-break:break-word}
+  /* markdown in answers: headings, tables, lists, callouts */
+  .md-h{margin:14px 0 8px;line-height:1.3}
+  h3.md-h{font-size:17px} h4.md-h{font-size:15.5px}
+  .md-ul,.md-ol{margin:0 0 12px;padding-left:22px}
+  .md-ul li,.md-ol li{margin:0 0 5px}
+  .md-table-wrap{overflow-x:auto;margin:0 0 14px;border:1px solid var(--border);border-radius:10px}
+  .md-table{border-collapse:collapse;width:100%;font-size:14.5px}
+  .md-table th,.md-table td{padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  .md-table th{background:var(--blue-soft);font-weight:700}
+  .md-table tbody tr:last-child td{border-bottom:none}
+  .md-quote{margin:0 0 12px;padding:8px 14px;border-left:4px solid var(--blue-border);color:var(--text-2)}
+  .md-hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+  .remember-box{margin:0 0 14px;padding:12px 16px;line-height:1.65;border:1px solid var(--blue-border);border-left:4px solid var(--blue);border-radius:10px;background:var(--blue-soft)}
+  .remember-box .label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:2px}
+  .given-box{margin:0 0 14px;padding:12px 16px;line-height:1.65;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+  .given-box .label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:2px}
+  .steps li p{margin:0 0 6px}
+  .steps li p:last-child{margin-bottom:0}
 
   /* --- Quiz-GPT/Math-GPT inspired refresh (own design) --- */
   .empty{padding:7vh 0 4px}
@@ -478,7 +496,7 @@
   /* --- v3: history/progress, sign-in, crop, talk, limits, verify --- */
   .usage-pill{font-size:12.5px;color:var(--text-2);border:1px solid var(--border-2);border-radius:999px;padding:6px 10px;white-space:nowrap}
   .usage-pill.low{color:#b45309;border-color:#f59e0b}
-  @media(max-width:640px){.usage-pill{display:none}}
+  @media(max-width:640px){.usage-pill{font-size:11px;padding:4px 8px}}
   .progress-card{margin:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card);font-size:13px;color:var(--text-2)}
   .progress-card b{color:var(--text)} .progress-bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin:8px 0}
   .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,#1e90e8,#7c4dff)}
@@ -518,7 +536,7 @@
 .free-pill,.upload-zone,.trio,.scroll-cue{display:none!important}
 .subject-grid{grid-template-columns:repeat(3,1fr);gap:10px}
 .subject-card{border-radius:16px;padding:14px}
-@media(max-width:640px){.subject-grid{grid-template-columns:1fr 1fr}.usage-pill{display:none}.empty .sub{font-size:15px}}
+@media(max-width:640px){.subject-grid{grid-template-columns:1fr 1fr}.empty .sub{font-size:15px}}
 </style>
 </head>
 <body>
@@ -982,21 +1000,125 @@ function syncSettingsUI(){
   var lang=document.getElementById("setLanguage"); if(lang) lang.value=SETTINGS.language;
 }
 /* ---- LaTeX: render $...$ / $$...$$ / \(...\) / \[...\] with KaTeX ---- */
+/* Words the model wrongly puts inside $...$ lose their spaces in KaTeX
+   math mode ("Distanceis..."). Wrap plain-English word runs in \text{}
+   so spaces survive. Function names and single-letter variables stay math. */
+function texWordsToText(tex){
+  var FUNCS={sin:1,cos:1,tan:1,sec:1,csc:1,cot:1,log:1,ln:1,exp:1,lim:1,max:1,min:1,deg:1,mod:1,gcd:1,lcm:1};
+  return tex.split(/(\\[a-zA-Z]+(?:\{[^{}]*\})*)/g).map(function(seg,idx){
+    if(idx%2===1) return seg; /* a \command{...} chunk: leave alone */
+    /* single pass so inserted \text{} is never rescanned; multi-word runs
+       need 2+ letter words so "or x" wraps only " or " */
+    seg=seg.replace(/( ?[A-Za-z]{2,}(?: [A-Za-z]{2,})+ ?)|( ?)([A-Za-z]{2,})( ?)/g,
+      function(m,multi,pre,w,post){
+        if(multi) return "\\text{"+multi+"}";
+        var isWord=w.length>=3||/^(or|is|to|of|at|by|an|if|so|no)$/i.test(w);
+        return (isWord&&!FUNCS[w.toLowerCase()])?"\\text{"+pre+w+post+"}":m;
+      });
+    return seg;
+  }).join("");
+}
+/* Bare LaTeX with no $...$ (e.g. "Distance is \frac{3}{5}"): wrap only the
+   command itself in $...$, never the whole sentence — wrapping the whole
+   sentence put every word in math mode and jammed them together. */
+function wrapBareLatex(seg){
+  return seg.replace(/\\(dfrac|tfrac|frac|sqrt)\{[^{}]*\}(\{[^{}]*\})?|\\(pm|mp|times|div|cdot|pi|theta|alpha|beta|gamma|lambda|le|ge|ne|approx|infty|circ)\b/g,
+    function(m){ return "$"+m+"$"; });
+}
+function mdInlineEsc(seg){
+  return esc(seg)
+    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+    .replace(/(^|[\s(])\*([^\*\s][^*]*?[^\*\s])\*(?=[\s).,;:!?]|$)/g,"$1<i>$2</i>")
+    .replace(/`([^`]+)`/g,'<code class="math">$1</code>');
+}
 function richText(s){
   var text=String(s==null?"":s);
-  if(!/\$/.test(text)&&/\\(frac|sqrt|pm|times|div|pi|le|ge|ne)/.test(text)) text="$"+text+"$";
   var out="", last=0;
   var re=/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g, m;
+  function plain(seg){
+    /* segment may gain $...$ from wrapBareLatex: render those as math too */
+    var parts=wrapBareLatex(seg).split(/(\$[^$\n]+?\$)/g);
+    return parts.map(function(part){
+      if(/^\$[^$]+\$$/.test(part)){
+        var tex=texWordsToText(part.slice(1,-1).trim());
+        return '<span class="latex-math" data-tex="'+esc(tex).replace(/"/g,"&quot;")+
+          '" data-display="0">'+esc(part)+"</span>";
+      }
+      return mdInlineEsc(part);
+    }).join("");
+  }
   while((m=re.exec(text))){
-    out+=esc(text.slice(last,m.index));
+    out+=plain(text.slice(last,m.index));
     var tok=m[0], display=/^(\$\$|\\\[)/.test(tok);
-    var tex=tok.replace(/^(\$\$|\\\[|\\\(|\$)/,"").replace(/(\$\$|\\\]|\\\)|\$)$/,"").trim();
+    var tex=texWordsToText(tok.replace(/^(\$\$|\\\[|\\\(|\$)/,"").replace(/(\$\$|\\\]|\\\)|\$)$/,"").trim());
     out+='<span class="latex-math'+(display?" latex-display":"")+'" data-tex="'+esc(tex).replace(/"/g,"&quot;")+
       '" data-display="'+(display?"1":"0")+'">'+esc(tok)+"</span>";
     last=m.index+tok.length;
   }
-  out+=esc(text.slice(last));
+  out+=plain(text.slice(last));
   return out;
+}
+/* Block markdown for answers: headings, tables, bullets, numbered lists,
+   quotes, and Given/Formula/Remember callouts. Inline maths/bold via richText. */
+function mdBlock(text){
+  var lines=String(text==null?"":text).replace(/\r\n?/g,"\n").split("\n");
+  var html="", i=0;
+  function isSep(s){ return /^\s*\|?[\s:|-]+\|?\s*$/.test(s)&&s.indexOf("-")>=0&&s.indexOf("|")>=0; }
+  function cells(s){ return s.trim().replace(/^\||\|$/g,"").split("|").map(function(c){return c.trim();}); }
+  var calloutRe=/^\s*(?:\*\*(Remember|Formula|Given|Tip|Note)\s*[:：]\*\*|\*\*(Remember|Formula|Given|Tip|Note)\*\*\s*[:：]|(Remember|Formula|Given|Tip|Note)\s*[:：])\s*(.*)$/i;
+  var blockStart=/^\s*(#{1,6}\s|[-*\u2022]\s|\d+[.)]\s|>\s)/;
+  while(i<lines.length){
+    var line=lines[i];
+    if(!line.trim()){ i++; continue; }
+    var h=line.match(/^\s*(#{1,6})\s+(.*)$/);
+    if(h){ var lvl=h[1].length<=2?3:4;
+      html+="<h"+lvl+' class="md-h">'+richText(h[2].trim())+"</h"+lvl+">"; i++; continue; }
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){ html+='<hr class="md-hr">'; i++; continue; }
+    if(line.indexOf("|")>=0&&i+1<lines.length&&isSep(lines[i+1])){
+      var head=cells(line); i+=2; var rows=[];
+      while(i<lines.length&&lines[i].trim()&&lines[i].indexOf("|")>=0){ rows.push(cells(lines[i])); i++; }
+      html+='<div class="md-table-wrap"><table class="md-table"><thead><tr>'+
+        head.map(function(c){return "<th>"+richText(c)+"</th>";}).join("")+"</tr></thead><tbody>"+
+        rows.map(function(r){ return "<tr>"+head.map(function(_,k){return "<td>"+richText(r[k]||"")+"</td>";}).join("")+"</tr>"; }).join("")+
+        "</tbody></table></div>";
+      continue;
+    }
+    var co=line.match(calloutRe);
+    if(co){
+      var rawLabel=co[1]||co[2]||co[3];
+      var label=rawLabel.charAt(0).toUpperCase()+rawLabel.slice(1).toLowerCase();
+      var cls=/remember|tip/i.test(label)?"remember-box":/formula/i.test(label)?"formula-box":"given-box";
+      var parts=co[4]?[co[4]]:[]; i++;
+      while(i<lines.length&&lines[i].trim()&&!blockStart.test(lines[i])&&!calloutRe.test(lines[i])&&
+            !/^\s*(\*\*|Step\b)/i.test(lines[i])&&lines[i].indexOf("|")<0){
+        parts.push(lines[i].trim()); i++; }
+      html+='<div class="'+cls+'"><div class="label">'+esc(label)+"</div>"+richText(parts.join(" "))+"</div>";
+      continue;
+    }
+    if(/^\s*[-*\u2022]\s+/.test(line)){
+      html+='<ul class="md-ul">';
+      while(i<lines.length&&/^\s*[-*\u2022]\s+/.test(lines[i])){
+        html+="<li>"+richText(lines[i].replace(/^\s*[-*\u2022]\s+/,""))+"</li>"; i++; }
+      html+="</ul>"; continue;
+    }
+    if(/^\s*\d+[.)]\s+/.test(line)){
+      html+='<ol class="md-ol">';
+      while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){
+        html+="<li>"+richText(lines[i].replace(/^\s*\d+[.)]\s+/,""))+"</li>"; i++; }
+      html+="</ol>"; continue;
+    }
+    if(/^\s*>\s?/.test(line)){
+      var q=[];
+      while(i<lines.length&&/^\s*>\s?/.test(lines[i])){ q.push(lines[i].replace(/^\s*>\s?/,"")); i++; }
+      html+='<blockquote class="md-quote">'+richText(q.join(" "))+"</blockquote>"; continue;
+    }
+    var para=[line.trim()]; i++;
+    while(i<lines.length&&lines[i].trim()&&!blockStart.test(lines[i])&&!calloutRe.test(lines[i])&&
+          !(lines[i].indexOf("|")>=0&&i+1<lines.length&&isSep(lines[i+1]))){
+      para.push(lines[i].trim()); i++; }
+    html+="<p>"+richText(para.join(" "))+"</p>";
+  }
+  return html;
 }
 function renderLatexIn(root){
   if(!window.katex||!root||!root.querySelectorAll) return;
@@ -2420,8 +2542,8 @@ function botMessageEl(data){
   var st=data.structured||null;
   if(st && !data.steps){
     data=Object.assign({},data,{
-      intro:st.problem?richText(st.problem):"",
-      steps:(st.steps||[]).map(function(x){ return richText(x); }),
+      intro:st.problem?mdBlock(st.problem):"",
+      steps:(st.steps||[]).map(function(x){ return mdBlock(x); }),
       answer:st.finalAnswer||"",
       plot:st.graph?st.graph.expression:null,
       graphOpts:st.graph||null,
@@ -2431,9 +2553,10 @@ function botMessageEl(data){
   var wrap=document.createElement("div"); wrap.className="msg-bot";
   var body=document.createElement("div"); body.className="bot-body";
   var html="";
-  if(data.aiText && !st) html+='<div class="ai-text">'+esc(data.aiText).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")+"</div>";
-  if(data.intro) html+="<p>"+data.intro+"</p>";
-  if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+richText(st.formula)+"</div>";
+  if(data.aiText && !st) html+='<div class="ai-text">'+mdBlock(data.aiText)+"</div>";
+  if(data.intro) html+=st?data.intro:"<p>"+data.intro+"</p>";
+  if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+
+    richText(String(st.formula).replace(/^\s*\*{0,2}Formula\s*[:：]?\s*\*{0,2}\s*[:：]?\s*/i,""))+"</div>";
   if(data.steps && data.steps.length){
     html+='<ol class="steps">';
     data.steps.forEach(function(x){ html+="<li>"+x+"</li>"; });
@@ -2454,9 +2577,9 @@ function botMessageEl(data){
   var _vb=verifyBadgeHtml(data);
   if(_vb) html+=_vb;
   if(st && st.quiz)
-    html+='<div class="quiz-box"><div class="label">Try this</div><div>'+richText(st.quiz.question)+
+    html+='<div class="quiz-box"><div class="label">Try this</div><div>'+mdBlock(st.quiz.question)+
       '</div><button type="button" class="quiz-reveal">Show answer</button>'+
-      '<div class="quiz-answer" hidden>'+richText(st.quiz.answer)+"</div></div>";
+      '<div class="quiz-answer" hidden>'+mdBlock(st.quiz.answer)+"</div></div>";
   body.innerHTML=html;
   renderLatexIn(body);
   var graphCtl=null;
@@ -2703,8 +2826,12 @@ function renderSymbols(){
     b.addEventListener("click",function(){
       var start=inputEl.selectionStart||inputEl.value.length;
       var end=inputEl.selectionEnd||inputEl.value.length;
-      inputEl.value=inputEl.value.slice(0,start)+b.dataset.insert+inputEl.value.slice(end);
-      var pos=start+b.dataset.insert.length;
+      var ins=b.dataset.insert, before=inputEl.value.slice(0,start), after=inputEl.value.slice(end);
+      /* keep words apart: "solve"+"x²" must not jam into "solvex²" */
+      if(before&&!/\s$/.test(before)&&!/^[\s)\]}.,;:!?%]/.test(ins)) ins=" "+ins;
+      if(after&&!/^\s/.test(after)&&!/\s$/.test(ins)&&!/[\s(\[{]$/.test(ins)) ins=ins+" ";
+      inputEl.value=before+ins+after;
+      var pos=start+ins.length;
       inputEl.focus(); inputEl.setSelectionRange(pos,pos);
       autoGrow();
     });
@@ -2849,12 +2976,16 @@ function usage(){ var u=loadJSON("mathxity-usage",{});
   u.count=Math.max(0,Math.floor(Number(u.count))||0);
   u.advanced=Math.max(0,Math.floor(Number(u.advanced))||0);
   return u; }
+function isPremium(){ return !!(window.__premium||(sbUser&&sbUser.email==="sonanidhruv64@gmail.com")); }
 function renderUsage(){
   var u=usage(), left=Math.max(0,DAILY_LIMIT-u.count), el=$("usagePill");
-  if(el){ el.textContent=(sbUser&&sbUser.email==="sonanidhruv64@gmail.com")?"Premium ∞":left+" left today"; el.classList.toggle("low",left<=5);
+  if(!el) return;
+  if(isPremium()){ el.textContent="Premium ∞"; el.classList.remove("low");
+    el.title="Premium plan: unlimited AI questions."; }
+  else{ el.textContent=left+" left today"; el.classList.toggle("low",left<=5);
     el.title="Free plan: "+DAILY_LIMIT+" AI questions/day ("+ADVANCED_DAILY_LIMIT+" Advanced). Built-in solver still works after that."; }
 }
-function consumeUsage(){ if(window.__premium||(sbUser&&sbUser.email==="sonanidhruv64@gmail.com")) return true;
+function consumeUsage(){ if(isPremium()) return true;
   var u=usage(), adv=(SETTINGS.mode==="advanced");
   if(u.count>=DAILY_LIMIT){ toast("Daily free limit reached ("+DAILY_LIMIT+"/day). Built-in solver answering; AI resets tomorrow."); renderUsage(); return false; }
   if(adv && u.advanced>=ADVANCED_DAILY_LIMIT){ toast("Advanced daily limit reached ("+ADVANCED_DAILY_LIMIT+"/day) — switch mode or try tomorrow."); return false; }
@@ -3130,7 +3261,7 @@ function sbInit(){
     sb.auth.onAuthStateChange(function(_ev,session){
       var user=session&&session.user;
       if(user && (!sbUser||sbUser.id!==user.id)){ sbUser=user; sbOnSignIn(user); }
-      else if(!user && sbUser){ sbUser=null; renderProfileBtn(); }
+      else if(!user && sbUser){ sbUser=null; window.__premium=false; renderUsage(); renderProfileBtn(); }
     });
     sb.auth.getSession().then(function(r){
       var user=r&&r.data&&r.data.session&&r.data.session.user;
@@ -3145,11 +3276,29 @@ function sbOnSignIn(user){
   saveJSON("mathxity-profile",{name:name,email:user.email||"",supabase:true,savedAt:Date.now()});
   renderProfileBtn(); closeSignIn();
   toast("Signed in as "+name+" — syncing your chats…");
+  sbCheckPremium(user);
   sb.from("profiles").upsert({id:user.id,email:user.email||null,
     display_name:name,avatar_url:meta.avatar_url||meta.picture||null,
     updated_at:new Date().toISOString()},{onConflict:"id"})
     .then(function(r){ if(r.error) sbFail("profile",r.error); });
   sbPull().then(function(){ sbPush(true); });
+}
+/* Premium = profiles.plan (or a subscriptions row) set to anything but free.
+   Sets window.__premium and relabels the usage pill; errors leave it free. */
+function sbCheckPremium(user){
+  function apply(plan){
+    window.__premium=!!(plan&&String(plan).toLowerCase()!=="free");
+    renderUsage();
+    return window.__premium;
+  }
+  sb.from("profiles").select("plan").eq("id",user.id).limit(1).then(function(r){
+    var plan=!r.error&&r.data&&r.data[0]&&r.data[0].plan;
+    if(apply(plan)) return;
+    sb.from("subscriptions").select("*").eq("user_id",user.id).limit(1).then(function(r2){
+      var row=!r2.error&&r2.data&&r2.data[0];
+      if(row&&(!row.status||/active|trialing/i.test(row.status))) apply(row.plan||row.tier||"premium");
+    }).catch(function(){});
+  }).catch(function(){});
 }
 function sbDecodeMsg(m){
   var parsed=null;
@@ -3300,7 +3449,7 @@ $("signInPwBtn").addEventListener("click",function(){sbInit();var e=$("authEmail
 if(location.hash.includes("error")){history.replaceState(null,"",location.pathname);setTimeout(function(){toast("Link expired — send a new one.");},500);}
 /* sign-out also ends the Supabase session */
 $("profileSignOutBtn").addEventListener("click",function(){
-  if(sb&&sbUser){ sb.auth.signOut().catch(function(){}); sbUser=null; }
+  if(sb&&sbUser){ sb.auth.signOut().catch(function(){}); sbUser=null; window.__premium=false; renderUsage(); }
 });
 sbInit();
 
