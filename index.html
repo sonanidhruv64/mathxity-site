@@ -1686,15 +1686,15 @@ function reply(intro, steps, answer, extra){
 }
 function helpReply(){
   return {
-    intro:"I'm Mathxity — I only do math, but I do it with full working. Try asking me things like:",
+    intro:"Happy to help! What would you like — pick one, or just type your question:",
     steps:[
-      mathSpan("solve 2x + 5 = 15") + " or " + mathSpan("x² - 5x + 6 = 0"),
-      mathSpan("derivative of x³ + 2x") + " and " + mathSpan("integral of x²"),
-      mathSpan("15% of 240") + ", " + mathSpan("3/4 + 5/6") + ", " + mathSpan("mean of 4, 8, 15, 16"),
-      mathSpan("plot y = x² - 2x") + " to see a graph",
+      "A. Solve it: " + mathSpan("solve 2x + 5 = 15") + " or " + mathSpan("x² - 5x + 6 = 0"),
+      "B. Practice questions: " + mathSpan("give me 10 questions") + " — like " + mathSpan("derivative of x³ + 2x"),
+      "C. Explain a topic: " + mathSpan("explain percentages") + " or " + mathSpan("what is a derivative"),
+      "D. Graph it: " + mathSpan("plot y = x² - 2x"),
       mathSpan("area of a circle radius 7") + " or " + mathSpan("hypotenuse 3 and 4")
     ],
-    answer:"Type any math question below ↓"
+    answer:"Reply A, B, C or D — or type your question below ↓"
   };
 }
 function numbersIn(s){
@@ -1778,9 +1778,38 @@ function solveEquation(exprText, original){
   return null;
 }
 
-function answerQuestion(raw){
+function answerQuestion(raw, context){
   var text = raw.trim();
   var lower = text.toLowerCase().replace(/[?!.]+$/,"").trim();
+
+
+  /* practice questions / follow-ups: infer from context, never refuse */
+  var practiceIntent = /\b(questions?|problems?|practice)\b/.test(lower) && /\b(give|make|generate|create|more|similar|kind|like|another|practice)\b/.test(lower)
+    || /^(of this kind|like this|more|another( one)?|again|harder|easier|same kind|more like this)[.!]?$/.test(lower);
+  if(practiceIntent){
+    var countM = lower.match(/(\d+)\s*(questions?|problems?)/);
+    var count = countM ? Math.min(20, Math.max(1, parseInt(countM[1],10))) : 10;
+    var ctx = (String(context||"") + " " + lower).toLowerCase();
+    var bank, topic;
+    if(/derivative|dy\/dx|differentiate/.test(ctx)){ topic="derivative";
+      bank=[["d/dx (x³)","3x²"],["d/dx (4x² + 5x)","8x + 5"],["d/dx (x⁴ − 3x²)","4x³ − 6x"],["d/dx (sin x)","cos x"],["d/dx (cos x)","−sin x"],["d/dx (eˣ)","eˣ"],["d/dx (ln x)","1/x"],["d/dx (5x³ − 2x + 7)","15x² − 2"],["d/dx (x²·sin x)","2x·sin x + x²·cos x"],["d/dx ((3x+1)⁴)","12(3x+1)³"],["d/dx (√x)","1/(2√x)"],["d/dx (1/x)","−1/x²"]];
+    } else if(/integral|∫/.test(ctx)){ topic="integral";
+      bank=[["∫ x dx","x²/2 + C"],["∫ x² dx","x³/3 + C"],["∫ 3x² dx","x³ + C"],["∫ sin x dx","−cos x + C"],["∫ cos x dx","sin x + C"],["∫ eˣ dx","eˣ + C"],["∫ 1/x dx","ln|x| + C"],["∫₀¹ x dx","1/2"],["∫₀² x² dx","8/3"],["∫ (2x+3) dx","x² + 3x + C"],["∫ √x dx","(2/3)x^(3/2) + C"],["∫ 5 dx","5x + C"]];
+    } else if(/quadratic|x²|x\^2/.test(ctx)){ topic="quadratic";
+      bank=[["Solve x² − 5x + 6 = 0","x=2 or 3"],["Solve x² − 9 = 0","x=±3"],["Solve x² + 7x + 12 = 0","x=−3 or −4"],["Factor x² − 4","(x−2)(x+2)"],["Solve 2x² − 8x = 0","x=0 or 4"],["Vertex of y = x² − 4x + 3","(2, −1)"],["Solve x² + 2x + 1 = 0","x=−1"],["Solve x² − 3x − 10 = 0","x=5 or −2"],["Discriminant of x² + 4x + 4","0"],["Solve 3x² = 27","x=±3"],["Factor x² + 5x + 6","(x+2)(x+3)"],["Roots of x² − 7x + 10","2 and 5"]];
+    } else if(/percent|%/.test(ctx)){ topic="percentage";
+      bank=[["15% of 240","36"],["20% of 150","30"],["$80 → $100, % increase","25%"],["10% of 90","9"],["50 is what % of 200","25%"],["25% of 64","16"],["$50 with 20% off","$40"],["5% of 400","20"],["30% of 90","27"],["$120 → $90, % decrease","25%"],["75% of 80","60"],["8% tax on $250","$20"]];
+    } else if(/fraction|\d+\/\d+/.test(ctx)){ topic="fraction";
+      bank=[["2/3 + 1/4","11/12"],["3/4 − 1/2","1/4"],["2/5 × 3/4","3/10"],["1/2 ÷ 1/4","2"],["5/6 + 1/6","1"],["Simplify 12/18","2/3"],["3/8 + 1/8","1/2"],["4/5 − 2/5","2/5"],["2/3 × 9","6"],["7/10 − 3/10","2/5"],["1/3 + 1/6","1/2"],["9/12 simplified","3/4"]];
+    } else { topic="mixed math";
+      bank=[["Solve 3x − 7 = 2x + 4","x=11"],["Derivative of x³ + 2x","3x² + 2"],["15% of 240","36"],["Integral of x² from 0 to 3","9"],["Solve x² − 5x + 6 = 0","x=2 or 3"],["3/4 + 5/6","19/12"],["Mean of 4, 8, 15, 16","10.75"],["Slope through (1,2) and (5,10)","2"],["Area of a circle radius 7","49π ≈ 153.9"],["Hypotenuse with legs 3 and 4","5"],["log₂ 32","5"],["Solve 2x + 5 = 15","x=5"]];
+    }
+    var qs = bank.slice(0, count);
+    return { intro:"Got it — here are " + count + " " + topic + " questions like that. Try them first:",
+      steps: qs.map(function(q,i){ return (i+1) + ". " + mathSpan(q[0]); })
+        .concat(["Answer key: " + qs.map(function(q,i){ return (i+1) + ") " + q[1]; }).join(" · ")]),
+      answer:"Want harder, easier, or one solved step by step? Reply: harder / easier / solve Q1" };
+  }
 
   /* greetings / meta */
   if(/^(hi|hello|hey|hii+|yo|namaste|good (morning|afternoon|evening))\b/.test(lower) && lower.length<40)
@@ -2183,14 +2212,14 @@ function answerQuestion(raw){
     }
   }catch(err){
     return {
-      intro:"Hmm, I couldn't quite parse that as math. I work best with clear expressions — for example:",
+      intro:"I want to get this right — which do you mean? Pick one, or rephrase a little:",
       steps:[
         mathSpan("solve 3x - 7 = 2x + 4"),
         mathSpan("derivative of sin(x) + x²"),
         mathSpan("what is 45 × 12 + 30"),
         mathSpan("integral of x² from 0 to 3")
       ],
-      answer:"Try rephrasing it as an expression"
+      answer:"Reply A, B, C or D — or type it another way"
     };
   }
   return helpReply();
@@ -2727,7 +2756,7 @@ function send(text,image){
   if((!text && !image) || answering) return;
   if(!consumeUsage()){ /* daily cost cap hit: local solver still helps for text */
     if(text){ var _s=ensureSession(text); _s.messages.push({role:"user",text:text});
-      var _d=answerQuestion(text); _d._q=text; _s.messages.push({role:"assistant",data:_d});
+      var _prev=_s.messages.filter(function(m){return m.role==="user";}); var _d=answerQuestion(text, _prev.length>1?_prev[_prev.length-2].text:""); _d._q=text; _s.messages.push({role:"assistant",data:_d});
       renderMessages(); renderHistory($("searchInput").value); saveHistory(); }
     return; }
   answering=true;
@@ -2756,7 +2785,7 @@ function send(text,image){
   }).catch(function(){
     /* AI unavailable (e.g. static hosting / no key yet): built-in solver fallback */
     if(text){
-      var data=answerQuestion(text);
+      var _prev2=session.messages.filter(function(m){return m.role==="user";}); var data=answerQuestion(text, _prev2.length>1?_prev2[_prev2.length-2].text:"");
       var reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       setTimeout(function(){ finish(data); }, reduced?60:400);
     }else{
