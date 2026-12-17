@@ -34,7 +34,9 @@ const SYSTEM_INSTRUCTION = [
   "Markdown inside a step is rendered: **bold** step titles, '- ' bullets, a small | table | when comparing values, and a final step starting 'Remember:' with one short tip where useful.",
   "latex: empty string always (generated locally).",
   "steps: format like Given, Step 1 bold title, centered $$equation$$, bullets. 2-8 concise numbered-meaning steps (array of strings, no leading numbers), each showing working and why. Quick mode: 1-3 steps. Simple mode: extra-simple words + analogy.",
-  "finalAnswer: the result only, e.g. 'x = 2 or x = 3'.",
+  "finalAnswer: the result only, maths wrapped in $...$ e.g. '$x = 2$ or $x = 3$', '$y=\\\\frac{1}{2}(1-e^{-x^2})$'. Never leave raw LaTeX like e^{-x^2} or \\\\begin{pmatrix} outside $...$.",
+  "Answer ONLY the latest user message. Earlier history is context for follow-ups like 'explain more' only — if the latest message is a new question, solve that one and never repeat an earlier answer.",
+  "Always end steps with a 'Remember:' tip step and always give a quiz (except quick mode), so every answer has the same format.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. For any function/quadratic/linear/calculus curve, ALWAYS include graph even if not asked. Follow-up: if user says explain more/not understand, use history, simpler analogy, smaller steps, check question.",
   "quiz: one short follow-up practice question with its answer {question, answer}, or null in quick mode.",
   "Only help with maths. If not maths, problem='Not a maths question', formula='', steps=['I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem.'], finalAnswer='', graph:null, quiz:null, latex:''.",
@@ -107,12 +109,17 @@ async function parseJsonBody(req) {
 function buildContents(message, history, imageBase64, imageMimeType) { // image* also carries PDF (application/pdf)
   const contents = [];
   if (Array.isArray(history)) {
-    for (const item of history.slice(-MAX_HISTORY_ITEMS)) {
+    let items = history.slice(-MAX_HISTORY_ITEMS);
+    // Drop a trailing copy of the current question (sent again below).
+    const last = items[items.length - 1];
+    if (last && last.role === "user" && typeof last.text === "string" &&
+        message && last.text.trim() === message.trim()) items = items.slice(0, -1);
+    for (const item of items) {
       if (!item || typeof item.text !== "string" || !item.text.trim()) continue;
       const role = item.role === "assistant" || item.role === "model" ? "model" : "user";
       contents.push({
         role,
-        parts: [{ text: item.text.slice(0, MAX_MESSAGE_CHARS) }],
+        parts: [{ text: item.text.slice(0, role === "model" ? 1500 : MAX_MESSAGE_CHARS) }],
       });
     }
   }
