@@ -28,7 +28,7 @@ function render(prefix, e) {
 <meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="article"><meta property="og:url" content="${url}">
 <script type="application/ld+json">${ld}</script><script type="application/ld+json">${bc}</script>
 <style>${CSS}</style></head><body>
-<header><a href="/">Mathxity \u2014 AI Math Solver</a><a href="/topics/">Topics</a><a href="/sat/">SAT Math</a><a href="/formulas/">Formulas</a></header>
+<header><a href="/">Mathxity \u2014 AI Math Solver</a><a href="/calculators/">Calculators</a><a href="/topics/">Topics</a><a href="/sat/">SAT Math</a><a href="/formulas/">Formulas</a></header>
 <main class="wrap"><p><a href="/">Home</a> \u203a <a href="/${prefix}/">${hubName}</a> \u203a ${esc(cat)}</p>
 <h1>${esc(pageTitle)}</h1><p>${esc(meaning)}. Learn it fast, see a worked example, then solve your own problem free with Mathxity's step-by-step AI solver.</p>
 <div class="formula">${esc(formula)}</div>
