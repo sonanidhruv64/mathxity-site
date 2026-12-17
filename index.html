@@ -284,6 +284,7 @@
   .steps li,.bot-body p{overflow-wrap:break-word}
   @media (max-width:640px){ .katex{font-size:1em} .answer-box .value{font-size:15.5px} }
   .formula-box .katex,.answer-box .katex{font-size:1.08em}
+  .followups{margin:14px 0 4px}.followups p{margin:0 0 8px;font-weight:600}.followups button{margin:0 8px 8px 0;padding:8px 14px;border:1px solid var(--blue);border-radius:999px;background:var(--card);color:var(--text);cursor:pointer;font-size:14px}.followups button:hover{border-color:var(--blue);opacity:.85}
   .quiz-box{margin:12px 0 4px;padding:12px 14px;border:1px dashed var(--blue);border-radius:12px}
   .quiz-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
   .quiz-box button{margin-top:8px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);cursor:pointer}
@@ -2650,6 +2651,14 @@ function botMessageEl(data){
   var qr=body.querySelector(".quiz-reveal");
   if(qr) qr.addEventListener("click",function(){
     body.querySelector(".quiz-answer").hidden=false; qr.hidden=true; });
+  var follow=document.createElement("div"); follow.className="followups";
+  follow.innerHTML="<p>Want more explanation, or practice like this?</p>";
+  [["Explain more","explain more"],["10 practice questions","give me 10 practice questions of this kind"],["Harder","harder questions of this kind"],["Easier","easier questions of this kind"],["Graph it","graph it"]].forEach(function(pair){
+    var fb=document.createElement("button"); fb.type="button"; fb.textContent=pair[0];
+    fb.addEventListener("click",function(){ send(pair[1]); });
+    follow.appendChild(fb);
+  });
+  body.appendChild(follow);
   var actions=document.createElement("div"); actions.className="msg-actions";
   function actionBtn(label,fn){
     var b=document.createElement("button"); b.type="button"; b.textContent=label;
