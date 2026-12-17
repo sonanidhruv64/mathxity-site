@@ -258,7 +258,7 @@
   .bot-body{min-width:0;flex:1;padding-top:4px}
   .bot-body p{margin:0 0 12px}
   .steps{margin:0 0 14px;padding:0;list-style:none;counter-reset:step}
-  .steps li{counter-increment:step;position:relative;padding:0 0 11px 40px}
+  .steps li{counter-increment:step;position:relative;padding:2px 0 16px 40px;line-height:1.65}
   .steps li::before{
     content:counter(step);position:absolute;left:0;top:1px;width:25px;height:25px;border-radius:50%;
     background:var(--blue-soft);color:var(--blue);font-size:12.5px;font-weight:700;
@@ -271,7 +271,7 @@
     padding:13px 17px;margin:4px 0 6px;
   }
   .answer-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:3px}
-  .answer-box .value{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:17px;font-weight:600;word-break:break-word}
+  .answer-box .value{font-size:19px;font-weight:600;word-break:break-word}
   .plot-wrap{margin:6px 0 10px;border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--card)}
   .plot-wrap canvas{width:100%;height:auto;display:block}
   .formula-box{margin:0 0 14px;padding:14px 16px;line-height:1.7;font-size:17px;overflow-x:auto;border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:10px;background:var(--card);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
@@ -283,7 +283,7 @@
   .answer-box,.formula-box,.remember-box,.given-box{overflow-x:auto;max-width:100%}
   .steps li,.bot-body p{overflow-wrap:break-word}
   @media (max-width:640px){ .katex{font-size:1em} .answer-box .value{font-size:15.5px} }
-  .formula-box .katex,.answer-box .katex{font-size:1.08em}
+  .formula-box .katex,.answer-box .katex{font-size:1.35em}
   .followups{margin:14px 0 4px}.followups p{margin:0 0 8px;font-weight:600}.followups button{margin:0 8px 8px 0;padding:8px 14px;border:1px solid var(--blue);border-radius:999px;background:var(--card);color:var(--text);cursor:pointer;font-size:14px}.followups button:hover{border-color:var(--blue);opacity:.85}
   .quiz-box{margin:12px 0 4px;padding:12px 14px;border:1px dashed var(--blue);border-radius:12px}
   .quiz-box .label{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
@@ -542,7 +542,7 @@
 .subject-grid{grid-template-columns:repeat(3,1fr);gap:10px}
 .subject-card{border-radius:16px;padding:14px}
 @media(max-width:640px){.subject-grid{grid-template-columns:1fr 1fr}.empty .sub{font-size:15px}}
-.katex{font-size:1.35em!important}.katex-display{font-size:1.25em}.katex-display{display:block;text-align:center;margin:18px auto}</style>
+.katex{font-size:1.3em!important}.katex-display{font-size:1.45em}.katex-display{display:block;text-align:center;margin:18px auto}</style>
 </head>
 <body>
 <div class="app">
@@ -2710,9 +2710,19 @@ function botMessageEl(data){
   if(st && st.formula) html+='<div class="formula-box"><div class="label">Formula</div>'+
     richText(String(st.formula).replace(/^\s*\*{0,2}Formula\s*[:：]?\s*\*{0,2}\s*[:：]?\s*/i,""))+"</div>";
   if(data.steps && data.steps.length){
-    html+='<ol class="steps">';
-    data.steps.forEach(function(x){ html+="<li>"+x+"</li>"; });
-    html+="</ol>";
+    var numbered=[], extras=[];
+    data.steps.forEach(function(x){
+      var plain=String(x).replace(/<[^>]+>/g,"").trim();
+      if(/^what next/i.test(plain)) return; /* chips already ask this */
+      if(/^(remember|tip|given)\b/i.test(plain)) extras.push(x);
+      else numbered.push(String(x).replace(/^<p>\s*(?:[-*\u2022]|\d+[.)])\s*/,"<p>"));
+    });
+    if(numbered.length){
+      html+='<ol class="steps">';
+      numbered.forEach(function(x){ html+="<li>"+x+"</li>"; });
+      html+="</ol>";
+    }
+    extras.forEach(function(x){ html+=x; });
   }
   if(data.plot && SETTINGS.graph) html+='<div class="plot-wrap"><canvas role="img" aria-label="Interactive graph of y = '+esc(data.plot)+'"></canvas>'+
     '<div class="graph-tools">'+
