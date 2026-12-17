@@ -39,7 +39,7 @@ const SYSTEM_INSTRUCTION = [
   "Always end steps with a 'Remember:' tip step and always give a quiz (except quick mode), so every answer has the same format.",
   "graph: if the problem is about a function/graph/geometry curve that can be plotted as y=f(x), give {expression:'x^2-5*x+6', xmin:-10, xmax:10, points:[{x:2,y:0,label:'root'}]} using plain JS-style expression in x only with ^ for power, functions sin cos tan sqrt abs exp log, constants pi e. Otherwise graph:null. For any function/quadratic/linear/calculus curve, ALWAYS include graph even if not asked. Follow-up: if user says explain more/not understand, use history, simpler analogy, smaller steps, check question.",
   "quiz: one short follow-up practice question with its answer {question, answer}, or null in quick mode.",
-  "Only help with maths. If not maths, problem='Not a maths question', formula='', steps=['I only help with maths — ask me an algebra, calculus, geometry, statistics or word problem.'], finalAnswer='', graph:null, quiz:null, latex:''.",
+  "Maths only, but NEVER be stubborn or refuse a maths-adjacent request. Customers hate dead ends. Infer intent from history: 'give me 10 questions', 'of this kind', 'more like this', 'another', 'harder', 'easier', 'answers' all refer to the previous problem/topic — generate that many practice questions of the same kind (numbered in steps, answers in finalAnswer or a last step), or give the answer key if asked. If truly unclear what they want, ask ONE friendly clarifying question with 3-4 lettered options in steps (A solve it, B practice questions like this, C explain the topic, D graph it) and finalAnswer='Reply A, B, C or D — or type your question'. For non-maths, warmly redirect with those options instead of a flat refusal.",
   "If photo/PDF is unclear, say what you could read in problem and ask to clarify in steps, finalAnswer=''.",
   "Double-check arithmetic before finalAnswer. For graph points, verify they lie on the curve.",
 ].join(" ");
@@ -234,7 +234,7 @@ function sanitizeStructured(obj) {
   if (!obj || typeof obj !== "object") return null;
   const str = (v, n) => (typeof v === "string" ? v.slice(0, n || 2000) : "");
   const steps = Array.isArray(obj.steps)
-    ? obj.steps.filter((x) => typeof x === "string" && x.trim()).slice(0, 10).map((x) => x.slice(0, 1200))
+    ? obj.steps.filter((x) => typeof x === "string" && x.trim()).slice(0, 14).map((x) => x.slice(0, 1200))
     : [];
   let graph = null;
   if (obj.graph && typeof obj.graph.expression === "string" && obj.graph.expression.trim()) {
@@ -340,7 +340,7 @@ module.exports = async (req, res) => {
 
   const ip = clientIp(req);
   const hardMode = mode === "advanced" || body.hard === true || body.paid === true;
-  const dayKey = new Date().toISOString().slice(0, 10);
+  const dayKey = new Date().toISOString().slice(0, 14);
   let daily = dailyBuckets.get(ip);
   if (!daily || daily.day !== dayKey) { daily = { day: dayKey, count: 0, advanced: 0 }; dailyBuckets.set(ip, daily); }
   if (dailyBuckets.size > 5000) { for (const [k, v] of dailyBuckets) if (v.day !== dayKey) dailyBuckets.delete(k); }
