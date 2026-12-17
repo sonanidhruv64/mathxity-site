@@ -53,6 +53,174 @@
     {
       "source": "/sat/:slug",
       "destination": "/api/seo?prefix=sat&slug=:slug"
+    },
+    {
+      "source": "/calculators/",
+      "destination": "/api/calc?slug=calculators"
+    },
+    {
+      "source": "/calculators",
+      "destination": "/api/calc?slug=calculators"
+    },
+    {
+      "source": "/integral-calculator/",
+      "destination": "/api/calc?slug=integral-calculator"
+    },
+    {
+      "source": "/integral-calculator",
+      "destination": "/api/calc?slug=integral-calculator"
+    },
+    {
+      "source": "/derivative-calculator/",
+      "destination": "/api/calc?slug=derivative-calculator"
+    },
+    {
+      "source": "/derivative-calculator",
+      "destination": "/api/calc?slug=derivative-calculator"
+    },
+    {
+      "source": "/quadratic-equation-solver/",
+      "destination": "/api/calc?slug=quadratic-equation-solver"
+    },
+    {
+      "source": "/quadratic-equation-solver",
+      "destination": "/api/calc?slug=quadratic-equation-solver"
+    },
+    {
+      "source": "/fraction-calculator/",
+      "destination": "/api/calc?slug=fraction-calculator"
+    },
+    {
+      "source": "/fraction-calculator",
+      "destination": "/api/calc?slug=fraction-calculator"
+    },
+    {
+      "source": "/limit-calculator/",
+      "destination": "/api/calc?slug=limit-calculator"
+    },
+    {
+      "source": "/limit-calculator",
+      "destination": "/api/calc?slug=limit-calculator"
+    },
+    {
+      "source": "/system-of-equations-solver/",
+      "destination": "/api/calc?slug=system-of-equations-solver"
+    },
+    {
+      "source": "/system-of-equations-solver",
+      "destination": "/api/calc?slug=system-of-equations-solver"
+    },
+    {
+      "source": "/factoring-calculator/",
+      "destination": "/api/calc?slug=factoring-calculator"
+    },
+    {
+      "source": "/factoring-calculator",
+      "destination": "/api/calc?slug=factoring-calculator"
+    },
+    {
+      "source": "/slope-calculator/",
+      "destination": "/api/calc?slug=slope-calculator"
+    },
+    {
+      "source": "/slope-calculator",
+      "destination": "/api/calc?slug=slope-calculator"
+    },
+    {
+      "source": "/standard-deviation-calculator/",
+      "destination": "/api/calc?slug=standard-deviation-calculator"
+    },
+    {
+      "source": "/standard-deviation-calculator",
+      "destination": "/api/calc?slug=standard-deviation-calculator"
+    },
+    {
+      "source": "/matrix-calculator/",
+      "destination": "/api/calc?slug=matrix-calculator"
+    },
+    {
+      "source": "/matrix-calculator",
+      "destination": "/api/calc?slug=matrix-calculator"
+    },
+    {
+      "source": "/z-score-calculator/",
+      "destination": "/api/calc?slug=z-score-calculator"
+    },
+    {
+      "source": "/z-score-calculator",
+      "destination": "/api/calc?slug=z-score-calculator"
+    },
+    {
+      "source": "/logarithm-calculator/",
+      "destination": "/api/calc?slug=logarithm-calculator"
+    },
+    {
+      "source": "/logarithm-calculator",
+      "destination": "/api/calc?slug=logarithm-calculator"
+    },
+    {
+      "source": "/polynomial-long-division/",
+      "destination": "/api/calc?slug=polynomial-long-division"
+    },
+    {
+      "source": "/polynomial-long-division",
+      "destination": "/api/calc?slug=polynomial-long-division"
+    },
+    {
+      "source": "/partial-fractions-calculator/",
+      "destination": "/api/calc?slug=partial-fractions-calculator"
+    },
+    {
+      "source": "/partial-fractions-calculator",
+      "destination": "/api/calc?slug=partial-fractions-calculator"
+    },
+    {
+      "source": "/taylor-series-calculator/",
+      "destination": "/api/calc?slug=taylor-series-calculator"
+    },
+    {
+      "source": "/taylor-series-calculator",
+      "destination": "/api/calc?slug=taylor-series-calculator"
+    },
+    {
+      "source": "/triangle-solver/",
+      "destination": "/api/calc?slug=triangle-solver"
+    },
+    {
+      "source": "/triangle-solver",
+      "destination": "/api/calc?slug=triangle-solver"
+    },
+    {
+      "source": "/percentage-calculator/",
+      "destination": "/api/calc?slug=percentage-calculator"
+    },
+    {
+      "source": "/percentage-calculator",
+      "destination": "/api/calc?slug=percentage-calculator"
+    },
+    {
+      "source": "/linear-regression-calculator/",
+      "destination": "/api/calc?slug=linear-regression-calculator"
+    },
+    {
+      "source": "/linear-regression-calculator",
+      "destination": "/api/calc?slug=linear-regression-calculator"
+    },
+    {
+      "source": "/word-problem-solver/",
+      "destination": "/api/calc?slug=word-problem-solver"
+    },
+    {
+      "source": "/word-problem-solver",
+      "destination": "/api/calc?slug=word-problem-solver"
+    },
+    {
+      "source": "/stoichiometry-calculator/",
+      "destination": "/api/calc?slug=stoichiometry-calculator"
+    },
+    {
+      "source": "/stoichiometry-calculator",
+      "destination": "/api/calc?slug=stoichiometry-calculator"
     }
   ]
 }
