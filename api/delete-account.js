@@ -3,6 +3,11 @@
 // Data rows are deleted client-side first (RLS own-rows); this removes login.
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  const origin = req.headers && req.headers.origin;
+  if (origin && !['https://mathxity.com','https://www.mathxity.com'].includes(origin)) {
+    res.statusCode = 403; return res.end('{"error":"Bad origin"}');
+  }
   if (req.method !== 'POST') { res.statusCode = 405; return res.end('{"error":"POST only"}'); }
   const url = process.env.SUPABASE_URL || 'https://ntlklbmxtokkuagsznlp.supabase.co';
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

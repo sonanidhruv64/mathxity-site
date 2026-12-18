@@ -58,6 +58,7 @@ const SYSTEM_INSTRUCTION = [
 function sendJson(res, status, obj) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(obj));
 }
 
@@ -66,12 +67,15 @@ function sleep(ms) {
 }
 
 function clientIp(req) {
+  // Vercel sets x-real-ip at the edge; x-forwarded-for first entry is
+  // client-spoofable, so only fall back to its LAST entry.
+  if (req.headers && typeof req.headers["x-real-ip"] === "string" && req.headers["x-real-ip"].trim()) {
+    return req.headers["x-real-ip"].trim();
+  }
   const forwarded = req.headers && req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
-  }
-  if (req.headers && typeof req.headers["x-real-ip"] === "string") {
-    return req.headers["x-real-ip"];
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    return parts[parts.length - 1];
   }
   return (req.socket && req.socket.remoteAddress) || "unknown";
 }
@@ -286,7 +290,25 @@ function structuredToText(st) {
   return lines.join("\n");
 }
 
+const ALLOWED_ORIGINS = new Set([
+  "https://mathxity.com", "https://www.mathxity.com",
+  "https://mathxity-site.vercel.app",
+]);
+function originAllowed(req) {
+  const origin = req.headers && req.headers.origin;
+  if (typeof origin === "string" && origin) return ALLOWED_ORIGINS.has(origin);
+  const referer = req.headers && req.headers.referer;
+  if (typeof referer === "string" && referer) {
+    try { return ALLOWED_ORIGINS.has(new URL(referer).origin); } catch (e) { return false; }
+  }
+  return false; // browsers always send Origin on POST; no header = not our site
+}
+
 module.exports = async (req, res) => {
+  if (!originAllowed(req)) {
+    sendJson(res, 403, { error: "Please use Mathxity at mathxity.com." });
+    return;
+  }
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
     res.setHeader("Allow", "POST, OPTIONS");
@@ -353,7 +375,7 @@ module.exports = async (req, res) => {
   }
 
   const ip = clientIp(req);
-  const hardMode = mode === "advanced" || body.hard === true || body.paid === true;
+  const hardMode = mode === "advanced"; // never trust client paid/hard flags
   const dayKey = new Date().toISOString().slice(0, 14);
   let daily = dailyBuckets.get(ip);
   if (!daily || daily.day !== dayKey) { daily = { day: dayKey, count: 0, advanced: 0 }; dailyBuckets.set(ip, daily); }
@@ -385,7 +407,7 @@ module.exports = async (req, res) => {
   if (!graphOn) systemInstruction += " Graphs are OFF in settings: always graph:null.";
 
   // Advanced = hard/paid flag -> Pro; normal -> Flash. Env override still wins for normal.
-  const hard = mode === "advanced" || body.hard === true || body.paid === true;
+  const hard = mode === "advanced";
   const primaryModel = hard ? (process.env.GEMINI_PRO_MODEL || PRO_MODEL)
     : (process.env.GEMINI_MODEL || DEFAULT_MODEL);
   const payload = {

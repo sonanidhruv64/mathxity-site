@@ -2,6 +2,8 @@
 // (ADMIN_EMAIL env, default owner), aggregates via service-role key (env only).
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') { res.statusCode = 405; return res.end('{"error":"GET only"}'); }
   const url = process.env.SUPABASE_URL || 'https://ntlklbmxtokkuagsznlp.supabase.co';
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const adminEmail = (process.env.ADMIN_EMAIL || 'sonanidhruv64@gmail.com').toLowerCase();
