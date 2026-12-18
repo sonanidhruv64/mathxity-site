@@ -1,5 +1,5 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mathxity Admin</title>
+<title>Mathxity Admin</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <style>body{font-family:system-ui;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.6}
 .card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:12px 0}
 .num{font-size:28px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}</style>
@@ -22,11 +22,11 @@
   fetch('/api/admin-stats',{headers:{Authorization:'Bearer '+token}})
     .then(function(r){return r.json();})
     .then(function(d){
-      if(d.error){ box.innerHTML='<div class="card">'+d.error+'</div>'; return; }
+      if(d.error){ box.innerHTML='<div class="card"></div>'; box.firstChild.textContent=d.error; return; }
       box.innerHTML=[['Users',d.users],['Premium',d.premium],['Chats',d.chats],
         ['Messages',d.messages],['Messages today',d.messagesToday]]
         .map(function(x){return '<div class="card"><div class="num">'+(x[1]==null?'—':x[1])+'</div>'+x[0]+'</div>';}).join('')
-        +'<div class="card">'+(d.note||'')+'</div>';
+        +'<div class="card" id="noteCard"></div>'; var nc=document.getElementById('noteCard'); if(nc) nc.textContent=d.note||'';
     }).catch(function(){ box.innerHTML='<div class="card">Stats unavailable.</div>'; });
 })();
 </script>
